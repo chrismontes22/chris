@@ -41,9 +41,9 @@
               target="_blank"
               rel="noopener noreferrer"
               class="mini-btn live"
-              aria-label="Open ${escapeHtml(project.title)} live site"
+              aria-label="Open ${escapeHtml(project.title)} site"
             >
-              Live ↗
+              Open Site ↗
             </a>
           </div>
         </div>
@@ -113,9 +113,9 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="mini-btn live"
-                aria-label="Open ${escapeHtml(project.title)} live site"
+                aria-label="Open ${escapeHtml(project.title)} site"
               >
-                Live ↗
+                Open Site ↗
               </a>
             </div>
           </div>
@@ -187,9 +187,9 @@
             target="_blank"
             rel="noopener noreferrer"
             class="mini-btn live"
-            aria-label="Open ${escapeHtml(project.title)} live site"
+            aria-label="Open ${escapeHtml(project.title)} site"
           >
-            Live ↗
+            Open Site ↗
           </a>
         </div>
         <button

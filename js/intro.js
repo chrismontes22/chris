@@ -149,16 +149,60 @@
     window.dispatchEvent(new CustomEvent('portfolio:intro-done'));
   }
 
+  function applyExitTargetCoords() {
+    if (!overlay) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let targetX = 84;
+    let targetY = vh - 36;
+
+    if (replayBtn) {
+      const rect = replayBtn.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        targetX = rect.left + rect.width / 2;
+        targetY = rect.top + rect.height / 2;
+      }
+    }
+
+    const dx = targetX - vw / 2;
+    const dy = targetY - vh / 2;
+    const startR = Math.ceil(
+      Math.hypot(Math.max(targetX, vw - targetX), Math.max(targetY, vh - targetY)) + 16
+    );
+
+    overlay.style.setProperty('--intro-exit-x', `${targetX.toFixed(1)}px`);
+    overlay.style.setProperty('--intro-exit-y', `${targetY.toFixed(1)}px`);
+    overlay.style.setProperty('--intro-dx', `${dx.toFixed(1)}px`);
+    overlay.style.setProperty('--intro-dy', `${dy.toFixed(1)}px`);
+    overlay.style.setProperty('--intro-start-r', `${startR}px`);
+  }
+
+  function triggerReplayCatch() {
+    if (!replayBtn || prefersReducedMotion) return;
+    replayBtn.classList.remove('is-catching');
+    void replayBtn.offsetWidth;
+    replayBtn.classList.add('is-catching');
+    const clearTimer = window.setTimeout(() => {
+      replayBtn.classList.remove('is-catching');
+    }, 680);
+    timers.push(clearTimer);
+  }
+
   function finishIntro() {
     if (!overlay) return;
     isRunning = false;
     clearTimers();
     writeLastSeen(Date.now());
     updateReplayTooltip();
+    applyExitTargetCoords();
 
     document.documentElement.classList.remove('intro-pending');
     overlay.classList.remove('is-active');
     overlay.classList.add('is-exiting');
+
+    if (!prefersReducedMotion) {
+      timers.push(window.setTimeout(triggerReplayCatch, 700));
+    }
 
     const exitTimer = window.setTimeout(() => {
       overlay.classList.remove('is-exiting', 'phase-1', 'phase-2', 'phase-3');
@@ -166,7 +210,7 @@
       document.documentElement.classList.remove('intro-locked');
       if (progressFill) progressFill.style.width = '0%';
       notifyIntroDone();
-    }, prefersReducedMotion ? 40 : 820);
+    }, prefersReducedMotion ? 40 : 880);
     timers.push(exitTimer);
   }
 
@@ -176,6 +220,7 @@
     isRunning = true;
     window.Portfolio.introFinished = false;
 
+    if (replayBtn) replayBtn.classList.remove('is-catching');
     document.documentElement.classList.add('intro-locked');
     overlay.setAttribute('aria-hidden', 'false');
     overlay.classList.remove('is-exiting', 'phase-1', 'phase-2', 'phase-3');

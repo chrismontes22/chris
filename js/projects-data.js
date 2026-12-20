@@ -14,8 +14,8 @@
 
     pages: [
       { id: 'home', label: 'Home', url: './index.html' },
-      { id: 'thoughts', label: 'AI Thoughts', url: './ai-thoughts.html' },
-      { id: 'ai', label: 'AI Projects', url: './ai-projects.html' },
+      { id: 'thoughts', label: 'Thoughts on AI', url: './ai-thoughts.html' },
+      { id: 'ai', label: 'AI Systems', url: './ai-projects.html' },
       { id: 'data', label: 'Data Distribution', url: './data-distribution.html' },
       { id: 'gamedev', label: '3D Engine', url: './game-engine.html' },
       { id: 'architecture', label: 'Architecture & Skills', url: './architecture.html' },
@@ -45,8 +45,8 @@
     categories: [
       {
         id: 'ai',
-        kicker: 'DOMAIN 01 · AI PROJECTS',
-        shortLabel: 'AI Projects',
+        kicker: 'DOMAIN 01 · AI SYSTEMS',
+        shortLabel: 'AI Systems',
         pageUrl: './ai-projects.html',
         title: 'AI Systems, Agentic Workflows & Applied ML',
         description:
@@ -104,6 +104,13 @@
           'A cozy 3D village game where three AI characters actually notice what you do, remember how you treated them, gossip to each other, and write a custom good or bad ending just for your playthrough.',
         summary:
           'Powered by multi-agent LLM orchestration on Cloudflare Workers AI. Each villager runs inside an isolated persona prompt returning strict JSON schemas for spoken lines, facial emotions, 3D animations, clamped relationship points, and persistent memories—protected by 6 layers of prompt-injection guardrails.',
+        userExperience: [
+          'Talk directly to three distinct 3D villagers who react in character with matching facial expressions, animations, and spoken dialogue bubbles.',
+          'Gifts, bonks, speech, and minigames are witnessed by nearby characters (within 11m–22m), who remember your actions and gossip to each other during idle banter.',
+          'Adaptive WebAudio music shifts harmony dynamically based on how well—or poorly—the village currently likes you, leading to a custom playthrough ending.',
+        ],
+        keyChallenge:
+          'Preventing cross-character voice bleed, prompt injection, and runaway serverless inference costs. Solved by isolating each villager’s system prompt, enforcing strict JSON schema bounds in normalizeReact() with optional Llama Guard 3 8B moderation, and batching client events (200ms/900ms) with spatial witness filtering.',
         metrics: [
           { value: 'Gemma 4 26B', label: 'Edge Inference' },
           { value: 'NDJSON', label: 'Streaming Output' },
@@ -204,6 +211,13 @@
           'A completely hands-off tech news website that wakes up every 12 hours, reads the latest tech and security articles, writes clean jargon-free summaries, sorts them into categories, and fixes itself automatically if an update ever fails.',
         summary:
           'Two-stage Google Gemini pipeline (temperature=0) running via GitHub Actions. Fetches 20 NewsAPI topics, scrapes full bodies via Trafilatura, generates deterministic summaries and 4-category routing across 7,486 stories, and uses a retry-watcher workflow for delayed self-healing.',
+        userExperience: [
+          'Browse thousands of deduplicated AI, market, hardware, and cybersecurity stories condensed into crisp, jargon-free briefings.',
+          'Filter effortlessly across 4 curated verticals with a balanced mix of sources (capped at 1 article per publisher per batch) and light/dark reading modes.',
+          'Fresh updates arrive automatically every 12 hours as static JSON hosted on Cloudflare Pages—so pages load instantly with zero backend wait.',
+        ],
+        keyChallenge:
+          'Keeping an unattended LLM newsroom reliable against API rate limits, flaky scrapes, and transient workflow failures. Solved with temperature=0 deterministic routing, 6-attempt exponential backoff with 5s RPM throttling, resumable state checkpoints, and a retry.flag + retry-watcher.yml workflow that automatically reschedules failed runs ~2 hours later.',
         metrics: [
           { value: '7,486', label: 'AI-Curated Stories' },
           { value: '12 Hours', label: 'Self-Healing Cron' },
@@ -286,9 +300,16 @@
         plainEnglish:
           'Upload a photo or snap a picture of any dog, and this app identifies the top 3 most likely breeds in seconds—then lets you ask questions about care, temperament, exercise, and diet.',
         originNote:
-          'Earlier architecture note: Originated as an older project built off PyTorch for image generation/vision and Unsloth for a LoRA-tuned language model before being refactored into the current ONNX Runtime + ChromaDB RAG deployment.',
+          'Engineering context: AI Dogs started as an early PyTorch project trained with limited compute and resources. For its time, the custom 73-label classifier was competitive against top models—though today, large general-purpose multimodal LLMs have advanced to offer a significantly better cost-benefit trade-off than training and maintaining a dedicated multi-class vision model from scratch. It also originally experimented with Unsloth LoRA fine-tuning before being refactored into the current ONNX Runtime + ChromaDB RAG deployment.',
         summary:
-          'Covers 73 dog breeds using a ~44 MB quantized CPU ONNX vision classifier exported from ResNet-18/EfficientNet-B0 transfer learning, paired with a 3-agent ChromaDB (15,000 vector docs) + Gemini + Tavily live web-search RAG backend.',
+          'An early PyTorch vision project trained under limited compute—achieving competitive accuracy for its time on a 73-label dog breed classifier—exported from ResNet-18/EfficientNet-B0 transfer learning to a ~44 MB quantized CPU ONNX model and paired with a 3-agent ChromaDB (15,000 vector docs) + Gemini + Tavily live web-search RAG backend.',
+        userExperience: [
+          'Upload any photo or snap one live with your phone/webcam via WebRTC to get the top 3 most likely dog breeds across 73 classes in seconds.',
+          'Ask natural follow-up questions about care, temperament, exercise, and diet—answered from 15,000 indexed breed knowledge chunks with live web fallback if needed.',
+          'Runs cleanly across decoupled lightweight microservices so the browser frontend stays fast and mobile-ready.',
+        ],
+        keyChallenge:
+          'Training a competitive 73-label vision classifier on limited hardware and keeping follow-up Q&A grounded without hallucinations. Solved by exporting tuned PyTorch weights to a ~44 MB CPU ONNX model for fast serving, adding a 3-agent Guard → ChromaDB Eval → Tavily fallback RAG pipeline, and honestly documenting why modern multimodal LLMs now beat custom classifiers on cost-benefit for most general use cases.',
         metrics: [
           { value: '73 Breeds', label: 'ONNX Vision API' },
           { value: '15,000', label: 'ChromaDB Vectors' },
@@ -300,7 +321,7 @@
           'Quantized CPU Vision Serving: Exports trained ResNet-18 / EfficientNet-B0 PyTorch weights to a ~44 MB ONNX model (opset 14, constant folding) served via FastAPI + ONNX Runtime.',
           'ML Experimentation & Optimization: Transfer learning notebook features deterministic seeding, Optuna hyperparameter sweeps, Weights & Biases telemetry, and top-3 + per-class F1 evaluation.',
           'Decoupled Microservices: Cloudflare Pages frontend with live WebRTC camera capture communicates with two Dockerized FastAPI backends on Hugging Face Spaces.',
-          'Earlier foundation: Built initially on PyTorch for image generation/vision modeling and Unsloth for PEFT/LoRA language model fine-tuning prior to production refactoring.',
+          'Early PyTorch & Cost-Benefit Context: Originally trained in PyTorch on limited resources as a 73-label classifier (alongside Unsloth PEFT/LoRA experiments) where it was competitive against top models for its time; today, large general-purpose LLMs offer a much stronger cost-benefit balance unless lightweight CPU/edge inference is specifically needed.',
         ],
         architectureNodes: [
           {
@@ -390,6 +411,13 @@
           'Helps remote workers compare 184 cities across 199 countries by monthly budget, weather, internet speed, time-zone overlap, and passport visa rules—with 8 instant calculators and zero server wait times.',
         summary:
           'Fuses 12 commercial-safe open datasets (World Bank, NASA POWER, GeoNames, M-Lab, ECB FX, Natural Earth) via a custom Node.js ETL and zero-framework Static Site Generator (~610 pages), sharing identical calculation modules between build time and the browser.',
+        userExperience: [
+          'Spin and inspect a live solar-terminator canvas globe showing real-time daylight across 184 remote-work cities.',
+          'Filter and compare cities instantly by budget, climate, internet speed, time-zone overlap, and emissions without waiting on a database query.',
+          'Use 8 interactive tools—including the Schengen 90/180 rolling-window calculator, dual-passport visa logic, and DST team-overlap planner—right in the browser.',
+        ],
+        keyChallenge:
+          'Unifying 12 mismatched open-data sources while keeping ~610 pre-rendered pages consistent with live client-side calculators. Solved with a single Node.js ETL pipeline (process.mjs), shared isomorphic modules in src/shared/ used identically by both the SSG build and browser runtime, and automated link/canonical/JSON-LD QA checks.',
         metrics: [
           { value: '~610', label: 'Pre-Rendered Pages' },
           { value: '184 / 199', label: 'Cities / Passports' },
@@ -456,7 +484,7 @@
         id: 'deep-dungeons',
         code: 'SYS-05',
         category: 'data',
-        badge: 'Structured Game-Data Distribution',
+        badge: 'Multi-View Mobile Data Distribution',
         title: 'Deep Dungeon Floor Guide (FFXIV)',
         subtitle: 'Python Scraper · Cheerio/Sharp ETL · Svelte 5 PWA',
         liveUrl: 'https://ddbestiary.pages.dev/',
@@ -483,20 +511,27 @@
           ],
         },
         plainEnglish:
-          'A fast, phone-friendly survival guide for Final Fantasy XIV’s 500 Deep Dungeon floors—so players can look up dangerous enemies, aggro types, and boss tips mid-run without digging through slow wiki pages.',
+          'A showcase of proving multiple ways to display the same gathered dataset—especially on mobile. Built for Final Fantasy XIV’s 500 Deep Dungeon floors, it lets players switch between dungeon overviews, at-a-glance floor threat matrices, swipeable single-floor cards, and 10-floor sticky scroll views mid-run on a phone without digging through slow wiki pages.',
         summary:
-          'Converts nested HTML archives from all 4 Deep Dungeons (PotD, HoH, EO, PT — 500 floors, 726 enemies, 50 bosses) via Python BeautifulSoup + Node Cheerio/Sharp MD5-deduplicated WebP pipelines into an offline-ready Svelte 5 PWA with Screen Wake Lock.',
+          'Converts nested HTML archives from all 4 Deep Dungeons (PotD, HoH, EO, PT — 500 floors, 726 enemies, 50 bosses) via Python BeautifulSoup + Node Cheerio/Sharp MD5-deduplicated WebP pipelines, then showcases multiple mobile-first data presentation views in an offline-ready Svelte 5 PWA with instant search and Screen Wake Lock.',
+        userExperience: [
+          'Switch seamlessly between dungeon overviews, at-a-glance floor threat matrices, and detailed enemy cards showing sprites, aggro types, attacks, and 21 job ratings.',
+          'Built specifically for mid-run mobile ergonomics: swipeable single-floor view, 10-floor sticky scroll mode, instant search, and Screen Wake Lock so your screen stays awake.',
+          'Covers all 4 Deep Dungeons (500 floors, 726 enemies, 50 boss/floor sets) as a fast, offline-ready Svelte 5 PWA.',
+        ],
+        keyChallenge:
+          'Turning dense, inconsistent wiki HTML and duplicate enemy sprites into a compact, readable mobile guide. Solved with a two-stage BeautifulSoup → Cheerio ETL pipeline, an allow-list HTML sanitizer converting inline icons into accessible threat badges, and MD5-deduplicated Sharp WebP compression (<=640px).',
         metrics: [
           { value: '500 Floors', label: '4 Deep Dungeons' },
           { value: '726', label: 'Indexed Enemies' },
-          { value: '50 Sets', label: 'Boss & Floor Data' },
+          { value: 'Multi-View', label: 'Mobile-First UI' },
           { value: 'MD5 WebP', label: 'Sharp Asset Opt' },
         ],
         highlights: [
+          'Multi-View Mobile Data Presentation: Engineered specifically to prove multiple ways of displaying gathered data on phones—combining dungeon overviews, at-a-glance floor threat matrices, detailed enemy cards, swipeable single-floor mode, 10-floor sticky scroll views, instant search, and Screen Wake Lock.',
           'Two-Stage Offline ETL Pipeline: Python BeautifulSoup scraper (data_retrieval.py) archives raw floor-set pages; Node.js + Cheerio (build-data.mjs) normalizes stats, aggro types, vulnerabilities, and 21 job difficulty ratings.',
           'MD5-Deduplicated Media Pipeline: Hashes enemy sprites to eliminate duplicates across 50 floor sets and transcodes via Sharp to <=640px WebP assets.',
           'Allow-List HTML Sanitizer: Strips unsafe DOM elements while translating inline warning icons into accessible interactive threat badges.',
-          'Ergonomic Svelte 5 PWA: Delivers instant client search, swipeable single-floor or 10-floor sticky scroll modes, Screen Wake Lock API, and automated Cloudflare Pages _redirects.',
         ],
         architectureNodes: [
           {
@@ -519,9 +554,9 @@
           },
           {
             step: '04 / PWA',
-            title: 'Svelte 5 Edge App',
+            title: 'Multi-View Mobile PWA',
             tech: 'Svelte 5 + Pages',
-            detail: 'Provides instant search, At-a-Glance jump tables, Wake Lock, and legacy URL redirects on Cloudflare Pages.',
+            detail: 'Presents the gathered dataset through multiple mobile-tailored views—overviews, floor matrices, enemy cards, instant search, Wake Lock, and legacy URL redirects on Cloudflare Pages.',
           },
         ],
         skillGroups: [
@@ -577,6 +612,13 @@
           'A high-stakes 3D third-person climbing shooter right inside your web browser: climb 1,020 meters straight up through 6 changing worlds while fighting drones, turrets, and gunships—with zero checkpoints if you fall.',
         summary:
           'Engineered from scratch in Three.js with zero external 3D models or audio files. Combines a 16m spatial-hashed OBB physics engine, overlap-guarded procedural climb generation, a 30-joint articulated pilot rig with 2-bone IK, turn-taking enemy AI, and 7 live WebAudio scores.',
+        userExperience: [
+          'Climb a continuous 1,020m vertical course through 6 distinct biomes—from The Scrapyard up to The Outer Reach—complete with ice, bounce pads, conveyors, and lava.',
+          'Battle strafing drones, hornet swarms, laser turrets, and 5 biome gunships using 3 distinct weapons, including a recoil-boosting sniper rifle for mid-air saves.',
+          'Play instantly in the browser with keyboard/mouse or gamepad support, 3 scalable graphics quality tiers, and 7 live-synthesized biome soundtracks.',
+        ],
+        keyChallenge:
+          'Building crisp third-person vertical platforming, collision, character animation, and audio entirely in the browser with zero external assets. Solved with a custom 16m spatial-hash OBB/cylinder physics engine, overlap-guarded procedural platform generation, a 30-joint 2-bone IK pilot skeleton, and procedural WebAudio synthesis.',
         metrics: [
           { value: '1,020m', label: 'Continuous Climb' },
           { value: '6 Biomes', label: 'Zero Checkpoints' },
@@ -707,6 +749,38 @@
       },
     ],
 
+    otherSkills: [
+      {
+        id: 'multidisciplinary-communication',
+        kicker: 'Communication & Collaboration',
+        accent: 'ai',
+        title: 'Multidisciplinary & Plain-English AI Communication',
+        summary:
+          'Multidisciplinary background with a strong focus on translating AI systems, model trade-offs, and technical architecture into clear, approachable language for non-technical teammates and everyday people.',
+        tags: [
+          'Multidisciplinary',
+          'Plain-English AI Translation',
+          'Technical-to-Everyday Clarity',
+          'Cross-Functional Communication',
+        ],
+      },
+      {
+        id: 'agentic-tools-model-fluency',
+        kicker: 'AI Tooling & Model Fluency',
+        accent: 'data',
+        title: 'Codex, Antigravity & Claude Code — Model Selection Intuition',
+        summary:
+          'Hands-on experience working across Codex, Antigravity, and Claude Code, paired with practical judgment for what each model excels at—matching reasoning depth, coding accuracy, latency, and cost to the job at hand.',
+        tags: [
+          'Codex',
+          'Antigravity',
+          'Claude Code',
+          'Model Strengths & Trade-offs',
+          'Agentic Coding Workflows',
+        ],
+      },
+    ],
+
     aiThoughts: {
       kicker: 'PERSPECTIVES · FIRST PERSON',
       headline: 'Thoughts on AI',
@@ -745,20 +819,32 @@
         {
           id: 'flip-phone-trajectory',
           num: '02',
-          kicker: 'Long-Term Perspective',
-          shortTitle: 'From Flip Phones to LLMs',
-          title: 'From Flip Phones to Modern LLMs (And Shifting Sentiment)',
+          kicker: 'Trajectory & Terminology',
+          shortTitle: 'From LLMs to “Actual AI”',
+          title: 'From Flip Phones to “Actual AI”: Trajectory, Terminology & Shifting Sentiment',
           accent: 'game',
           preview:
-            'Why I treated LLMs like the early mobile phone from day one—and why public sentiment is only now starting to flip.',
+            'Why I treated LLMs like the early mobile phone from day one—and why, over the past year, my own terminology shifted from calling them “LLMs” to feeling like actual AI.',
           tldr:
-            'Early LLMs were like flip phones: limited, easy to dismiss, and clearly pointing toward a much bigger platform shift. Now public sentiment is finally starting to catch up.',
+            'Early LLMs were like flip phones: limited at first, yet pointing toward a massive platform shift. For years I deliberately viewed them as “LLMs” rather than “AI”—but over the past year, the leap in reasoning and capability has made them start to feel like actual AI.',
           paragraphs: [
             'I have always seen the potential in LLMs since first being introduced to them. From the beginning, I treated this technology the same way people should have treated the phone—look how far we’ve come from flip phones.',
-            'When a new technology starts out clunky, it is easy for skeptics to focus only on what it cannot do yet. Watching the trajectory matters much more than judging an early snapshot, and the curve from basic autocomplete to today’s systems has been extraordinary.',
-            'For a while, a lot of the conversation around AI was dismissive or stuck on surface-level skepticism. That sentiment is just starting to change as people experience tools that genuinely solve hard problems.',
+            'My own terminology reflects how much has changed. For a long time, I deliberately saw and referred to these systems as “LLMs” (Large Language Models) rather than “AI”—impressive text predictors with clear ceilings, not true intelligence. Over the past year, however, as reasoning, tool use, and end-to-end follow-through matured, working with them has genuinely started to feel like actual AI.',
+            'When a new technology starts out clunky, it is easy for skeptics to focus only on what it cannot do yet. Watching the trajectory matters much more than judging an early snapshot—and public sentiment is finally starting to shift as people experience tools that solve hard problems reliably.',
           ],
-          searchTags: 'flip phones phone potential llms trajectory sentiment change skeptics',
+          terminologyShift: [
+            {
+              status: 'How I Used to See Them',
+              name: 'Strictly “LLMs”',
+              note: 'For years I deliberately viewed and referred to them as Large Language Models—powerful text predictors with real limits, not true intelligence.',
+            },
+            {
+              status: 'Over the Past Year',
+              name: 'Feeling Like “Actual AI”',
+              note: 'With stronger reasoning, tool use, and end-to-end problem solving over the past year, working with them is genuinely starting to feel like actual AI.',
+            },
+          ],
+          searchTags: 'flip phones phone potential llms trajectory sentiment change skeptics terminology llm actual ai past year',
         },
         {
           id: 'model-takeoff',

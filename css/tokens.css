@@ -8,10 +8,10 @@
   --bg-plum: #1d1620;
 
   /* Crisp Warm Plum-Stone Hairlines */
-  --border-subtle: rgba(29, 22, 32, 0.1);
-  --border-mid: rgba(29, 22, 32, 0.18);
-  --border-strong: rgba(29, 22, 32, 0.32);
-  --border-rule: #dfd5d8;
+  --border-subtle: rgba(29, 22, 32, 0.16);
+  --border-mid: rgba(29, 22, 32, 0.28);
+  --border-strong: rgba(29, 22, 32, 0.52);
+  --border-rule: #c8bac0;
 
   /* Ink Hierarchy */
   --text-primary: #1b1520;
@@ -104,6 +104,7 @@ body {
   min-height: 100vh;
   line-height: 1.62;
   overflow-x: hidden;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
 }

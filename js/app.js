@@ -199,6 +199,7 @@
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!prefersReducedMotion) {
         heroStageEl.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'mouse') return;
           const rect = heroStageEl.getBoundingClientRect();
           const nx = (e.clientX - rect.left) / rect.width - 0.5;
           const ny = (e.clientY - rect.top) / rect.height - 0.5;
@@ -355,7 +356,7 @@
     `;
   }
 
-  function renderCardActions(project, liveLabel = 'Open Live Site ↗') {
+  function renderCardActions(project, liveLabel = 'Open Site ↗') {
     return `
       <div class="card-actions">
         <a class="btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
@@ -369,6 +370,55 @@
         </a>
       </div>
     `;
+  }
+
+  function renderProjectDetails(project) {
+    const uxItems = (project.userExperience || [])
+      .map((item) => `<li>${escapeHtml(item)}</li>`)
+      .join('');
+    const highlightItems = (project.highlights || [])
+      .map((h) => {
+        const colonIdx = h.indexOf(':');
+        if (colonIdx > 0 && colonIdx < 56) {
+          const lead = h.slice(0, colonIdx + 1);
+          const rest = h.slice(colonIdx + 1).trim();
+          return `<li><strong>${escapeHtml(lead)}</strong> ${escapeHtml(rest)}</li>`;
+        }
+        return `<li>${escapeHtml(h)}</li>`;
+      })
+      .join('');
+
+    const uxHtml = uxItems
+      ? `
+        <div class="detail-block">
+          <span class="plain-label">What You Experience</span>
+          <ul class="detail-list">${uxItems}</ul>
+        </div>
+      `
+      : '';
+
+    const challengeHtml = project.keyChallenge
+      ? `
+        <div class="challenge-box">
+          <span class="plain-label">Key Challenge &amp; Solution</span>
+          <p>${escapeHtml(project.keyChallenge)}</p>
+        </div>
+      `
+      : '';
+
+    const highlightsHtml = highlightItems
+      ? `
+        <details class="project-deep-dive" open>
+          <summary class="deep-dive-summary">
+            <span>Engineering Highlights (${project.highlights.length})</span>
+            <span class="deep-dive-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <ul class="detail-list detail-list--tech">${highlightItems}</ul>
+        </details>
+      `
+      : '';
+
+    return `${uxHtml}${challengeHtml}${highlightsHtml}`;
   }
 
   function renderPlainAndTechnical(project) {
@@ -385,6 +435,21 @@
         <p class="card-summary">${escapeHtml(project.summary)}</p>
       </div>
       ${originHtml}
+      ${renderProjectDetails(project)}
+    `;
+  }
+
+  function renderCardTitleRow(project) {
+    return `
+      <div class="card-title-row">
+        <div class="card-title-group">
+          <h3 class="card-title">${escapeHtml(project.title)}</h3>
+          <div class="card-subtitle">${escapeHtml(project.subtitle)}</div>
+        </div>
+        <a class="btn-primary btn-top-site" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
+          Open Site ↗
+        </a>
+      </div>
     `;
   }
 
@@ -392,22 +457,21 @@
     return `
       <article class="project-card is-spread reveal${reversed ? ' is-reversed' : ''}" data-project-id="${escapeHtml(project.id)}" data-category="${escapeHtml(project.category)}">
         <div class="preview-stage" data-cat="${escapeHtml(project.category)}">
-          ${Visuals.renderPreviewStage(project)}
+          <div class="preview-stage-sticky">
+            ${Visuals.renderPreviewStage(project)}
+          </div>
         </div>
         <div class="card-content">
           <div class="card-header-meta">
             <span class="sys-pill" data-cat="${escapeHtml(project.category)}">${escapeHtml(project.code)} · ${escapeHtml(project.badge)}</span>
             <span class="live-dot-badge">${escapeHtml(project.liveHost)}</span>
           </div>
-          <div>
-            <h3 class="card-title">${escapeHtml(project.title)}</h3>
-            <div class="card-subtitle">${escapeHtml(project.subtitle)}</div>
-          </div>
+          ${renderCardTitleRow(project)}
           ${renderPlainAndTechnical(project)}
           ${extraHtml}
           ${renderCardMetrics(project)}
           ${renderCardSkills(project)}
-          ${renderCardActions(project, project.category === 'gamedev' ? 'Play Live ↗' : 'Open Live Site ↗')}
+          ${renderCardActions(project)}
         </div>
       </article>
     `;
@@ -424,10 +488,7 @@
             <span class="sys-pill" data-cat="${escapeHtml(project.category)}">${escapeHtml(project.code)} · ${escapeHtml(project.badge)}</span>
             <span class="live-dot-badge">${escapeHtml(project.liveHost)}</span>
           </div>
-          <div>
-            <h3 class="card-title">${escapeHtml(project.title)}</h3>
-            <div class="card-subtitle">${escapeHtml(project.subtitle)}</div>
-          </div>
+          ${renderCardTitleRow(project)}
           ${renderPlainAndTechnical(project)}
           ${renderCardMetrics(project)}
           ${renderCardSkills(project)}
@@ -437,7 +498,7 @@
     `;
   }
 
-  /* ══ PAGE 2: AI PROJECTS ══ */
+  /* ══ PAGE 2: AI SYSTEMS ══ */
   function renderAiPage() {
     const root = document.getElementById('ai-projects-root');
     if (!root) return;
@@ -545,7 +606,7 @@
         </div>
         <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
           <a class="btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
-            Open Live Site ↗
+            Open Site ↗
           </a>
           <a class="btn-secondary" href="${escapeHtml(cat ? cat.pageUrl : './index.html')}">
             View in ${escapeHtml(cat ? cat.shortLabel : 'Domain')}
@@ -560,6 +621,7 @@
         <span class="plain-label">Simple Summary</span>
         <p class="plain-text">${escapeHtml(project.plainEnglish)}</p>
       </div>
+      ${project.originNote ? `<p class="tech-footnote">${escapeHtml(project.originNote)}</p>` : ''}
 
       <div>
         <div class="skill-group-name">Live Signal-Flow Architecture (Click any stage to inspect)</div>
@@ -668,6 +730,26 @@
     banner.classList.add('is-visible');
   }
 
+  function renderOtherSkills() {
+    const gridEl = document.getElementById('other-skills-grid');
+    if (!gridEl || !DATA.otherSkills) return;
+
+    gridEl.innerHTML = DATA.otherSkills
+      .map(
+        (item) => `
+          <article class="other-skill-card reveal" data-accent="${escapeHtml(item.accent)}">
+            <div class="thought-subcard-kicker">${escapeHtml(item.kicker)}</div>
+            <h3 class="card-title">${escapeHtml(item.title)}</h3>
+            <p class="card-summary">${escapeHtml(item.summary)}</p>
+            <div class="skill-chips">
+              ${item.tags.map((tag) => `<span class="skill-chip">${escapeHtml(tag)}</span>`).join('')}
+            </div>
+          </article>
+        `
+      )
+      .join('');
+  }
+
   function renderArchitecturePage() {
     const params = new URLSearchParams(window.location.search);
     const requested = params.get('project');
@@ -677,10 +759,29 @@
     renderArchPills();
     renderArchLabBody();
     renderCapabilityMatrix();
+    renderOtherSkills();
   }
 
   /* ══ PAGE 6: THOUGHTS ON AI ══ */
   function renderThoughtSubBlock(topic) {
+    if (topic.terminologyShift && topic.terminologyShift.length) {
+      return `
+        <div class="thought-radar-grid" aria-label="AI terminology and perspective shift">
+          ${topic.terminologyShift
+            .map(
+              (c) => `
+                <div class="thought-subcard">
+                  <span class="thought-subcard-kicker">${escapeHtml(c.status)}</span>
+                  <div class="thought-subcard-title">${escapeHtml(c.name)}</div>
+                  <p class="thought-subcard-body">${escapeHtml(c.note)}</p>
+                </div>
+              `
+            )
+            .join('')}
+        </div>
+      `;
+    }
+
     if (topic.radarCards && topic.radarCards.length) {
       return `
         <div class="thought-radar-grid" aria-label="Models in active workflow and watchlist">
@@ -1190,10 +1291,10 @@
         },
       });
       items.push({
-        kind: 'Live ↗',
-        title: `Open Live Site: ${p.title}`,
+        kind: 'Site ↗',
+        title: `Open Site: ${p.title}`,
         sub: p.liveUrl,
-        search: `open live ${p.title} ${p.liveUrl}`.toLowerCase(),
+        search: `open site live ${p.title} ${p.liveUrl}`.toLowerCase(),
         run: () => window.open(p.liveUrl, '_blank', 'noopener,noreferrer'),
       });
     });
@@ -1230,6 +1331,24 @@
               document.getElementById('topic-ai-evolution')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             } else {
               window.location.href = `./ai-thoughts.html?stage=${encodeURIComponent(st.id)}#topic-ai-evolution`;
+            }
+          },
+        });
+      });
+    }
+
+    if (DATA.otherSkills) {
+      DATA.otherSkills.forEach((item) => {
+        items.push({
+          kind: 'Skill',
+          title: `Other Skills: ${item.title}`,
+          sub: item.summary.slice(0, 72) + (item.summary.length > 72 ? '...' : ''),
+          search: `other skills ${item.kicker} ${item.title} ${item.summary} ${item.tags.join(' ')}`.toLowerCase(),
+          run: () => {
+            if (currentPage === 'architecture') {
+              document.getElementById('other-skills')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+              window.location.href = './architecture.html#other-skills';
             }
           },
         });
