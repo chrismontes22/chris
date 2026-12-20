@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Architecture &amp; Skills — Christopher Montes</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#fbf9f8" />
+  <link
+    rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%239d2645'/><text x='32' y='41' text-anchor='middle' fill='%23ffffff' font-family='monospace' font-size='24' font-weight='700'>CM</text></svg>"
+  />
+
+  <script>
+    (function () {
+      try {
+        var key = 'cm_portfolio_intro_seen_at';
+        var ttl = 86400000;
+        var params = new URLSearchParams(window.location.search);
+        var force = params.get('intro') === '1';
+        var raw = window.localStorage.getItem(key);
+        var last = raw ? Number(raw) : 0;
+        if (force || !last || !Number.isFinite(last) || (Date.now() - last >= ttl)) {
+          document.documentElement.classList.add('intro-pending');
+        }
+      } catch (e) {
+        document.documentElement.classList.add('intro-pending');
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/intro.css" />
+  <link rel="stylesheet" href="./css/main.css" />
+
+  <script src="./js/projects-data.js" defer></script>
+  <script src="./js/visuals.js" defer></script>
+  <script src="./js/canvas-bg.js" defer></script>
+  <script src="./js/intro.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</head>
+<body data-page="architecture">
+  <div id="intro-overlay" class="intro-overlay" role="dialog" aria-modal="true" aria-label="Portfolio Introduction" aria-hidden="true">
+    <div class="intro-aurora" aria-hidden="true"></div>
+    <canvas id="intro-canvas" aria-hidden="true"></canvas>
+    <button type="button" id="intro-skip-btn" class="intro-skip"><span>Skip</span><kbd>ESC</kbd></button>
+    <div class="intro-stage">
+      <div class="intro-kicker"><span class="intro-pulse-dot" aria-hidden="true"></span><span>AI Engineering Portfolio</span></div>
+      <h1 class="intro-slogan"><span class="slogan-mask"><span class="slogan-word slogan-word-1">Intelligence,</span></span> <span class="slogan-mask"><span class="slogan-word slogan-word-2">engineered</span></span> <span class="slogan-mask"><span class="slogan-word slogan-word-3 slogan-italic">to ship.</span></span></h1>
+      <div class="intro-identity"><div class="intro-name">Christopher Montes</div><div class="intro-subrole">AI Engineer · Agentic Systems · Data &amp; 3D</div></div>
+      <div class="intro-beacons"><span class="intro-beacon beacon-ai"><i></i>Agentic AI &amp; RAG</span><span class="intro-beacon beacon-data"><i></i>Data Distribution</span><span class="intro-beacon beacon-game"><i></i>3D Simulation</span></div>
+      <div class="intro-progress-wrap"><div class="intro-progress-track"><div id="intro-progress-fill" class="intro-progress-fill"></div></div><div id="intro-status-sub" class="intro-status-sub">INITIALIZING AI PORTFOLIO</div></div>
+    </div>
+  </div>
+
+  <div class="ambient-aurora" aria-hidden="true"></div>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="./index.html" class="brand-mark">
+        <span class="brand-badge">CM</span>
+        <span>Christopher Montes</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary pages">
+        <a href="./index.html" class="nav-link">Home</a>
+        <a href="./ai-thoughts.html" class="nav-link">AI Thoughts</a>
+        <a href="./ai-projects.html" class="nav-link">AI Projects</a>
+        <a href="./data-distribution.html" class="nav-link">Data Distribution</a>
+        <a href="./game-engine.html" class="nav-link">3D Engine</a>
+        <a href="./architecture.html" class="nav-link is-active">Architecture &amp; Skills</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" id="cmd-open-btn" class="cmd-trigger" aria-label="Open Command Palette"><span>Quick Jump</span><kbd>⌘K</kbd></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-header">
+      <div class="container">
+        <div class="breadcrumb-row">
+          <a href="./index.html">Home</a> <span>/</span> <span>Architecture &amp; Skills</span>
+        </div>
+        <div class="section-kicker">SYSTEM ARCHITECTURE LAB &amp; SKILLS</div>
+        <h1 class="page-title">Under the Hood: <span class="serif-italic">Signal Flow &amp; Capabilities</span></h1>
+        <p class="section-desc">
+          Pick any project to inspect its step-by-step data flow, plain-English purpose, and engineering stack—or filter in-demand capabilities proven across all 6 deployments.
+        </p>
+      </div>
+    </section>
+
+    <section id="architecture-lab" class="section-band section-band--rose">
+      <div class="container">
+        <div class="arch-lab-card reveal">
+          <div class="arch-selector-bar">
+            <div id="arch-pills" class="arch-pills" role="tablist" aria-label="Select architecture to inspect"></div>
+          </div>
+          <div id="arch-lab-body" class="arch-lab-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="capabilities" class="section-band section-band--mauve">
+      <div class="container">
+        <div class="section-header reveal">
+          <div>
+            <div class="section-kicker">CAPABILITY PROVENANCE</div>
+            <h2 class="section-title">In-Demand Skills, <span class="serif-italic">Verified in Production</span></h2>
+          </div>
+          <p class="section-desc">
+            Click any skill tag to see which deployed projects prove it, then click a project pill to inspect its architecture above.
+          </p>
+        </div>
+
+        <div id="active-skill-banner" class="active-skill-banner" role="status" aria-live="polite">
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <span>Systems proving <strong id="active-skill-name" style="font-family:var(--font-mono); color:var(--accent-ai);"></strong>:</span>
+            <span id="active-skill-matches" style="display:inline-flex; flex-wrap:wrap; gap:0.4rem;"></span>
+          </div>
+          <button type="button" id="clear-skill-btn" class="mini-btn">Clear ×</button>
+        </div>
+
+        <div id="capability-matrix" class="matrix-table-wrap"></div>
+      </div>
+    </section>
+
+    <section class="page-turn-band">
+      <div class="container page-turn-nav">
+        <a href="./game-engine.html" class="btn-secondary">← Previous: 3D Game Engine</a>
+        <a href="./index.html" class="btn-primary">Back to Overview →</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <h2>Christopher Montes</h2>
+        <p>AI Engineer · Agentic AI, RAG, Applied ML, Data Distribution &amp; Real-Time 3D</p>
+      </div>
+      <div class="footer-actions">
+        <button type="button" class="btn-primary" data-copy-email>chrismontes22@outlook.com</button>
+        <a href="https://github.com/chrismontes22" target="_blank" rel="noopener noreferrer" class="btn-secondary">github.com/chrismontes22 ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <button type="button" id="replay-intro-btn" class="replay-intro-btn" aria-label="Replay Intro">
+    <span class="replay-dot" aria-hidden="true"></span>
+    <svg class="replay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
+    <span>Replay Intro</span>
+    <span id="replay-tooltip" class="replay-tooltip">24h intro gated · Click to replay</span>
+  </button>
+
+  <div id="lightbox-backdrop" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" aria-hidden="true">
+    <div class="lightbox-card">
+      <div class="lightbox-head">
+        <h3 id="lightbox-title" class="lightbox-title"></h3>
+        <div style="display:flex; gap:0.5rem; align-items:center;">
+          <button type="button" id="lightbox-replay-btn" class="mini-btn" style="display:none;">↻ Replay Clip</button>
+          <a id="lightbox-live-link" class="mini-btn live" href="#" target="_blank" rel="noopener noreferrer">Open Live Site ↗</a>
+          <button type="button" id="lightbox-close-btn" class="mini-btn">Close ×</button>
+        </div>
+      </div>
+      <div id="lightbox-media-wrap" class="lightbox-media-wrap"></div>
+    </div>
+  </div>
+
+  <div id="cmd-backdrop" class="cmd-backdrop" role="dialog" aria-modal="true" aria-label="Command Palette" aria-hidden="true">
+    <div class="cmd-modal">
+      <div class="cmd-input-wrap">
+        <span style="color: var(--accent-ai); font-family: var(--font-mono); font-weight: 700;">⌘K</span>
+        <input type="text" id="cmd-input" class="cmd-input" placeholder="Jump to a page, live site, RAG, PyTorch, Unsloth..." autocomplete="off" />
+      </div>
+      <div id="cmd-results" class="cmd-results"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Raw source recordings (kept locally, excluded from Git)
+Portfolio movies/
+*.mov
+
+# macOS metadata & safe-save temporary files
+.DS_Store
+*.sb-*

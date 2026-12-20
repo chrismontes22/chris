@@ -1,0 +1,9 @@
+{
+  "name": "christopher-montes-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "High-tech AI Engineer portfolio for Christopher Montes",
+  "scripts": {
+    "dev": "node serve.mjs"
+  }
+}

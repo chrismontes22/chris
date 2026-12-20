@@ -1,0 +1,1542 @@
+(() => {
+  'use strict';
+
+  const { DATA, Visuals } = window.Portfolio;
+  if (!DATA || !Visuals) return;
+
+  const currentPage = document.body.dataset.page || 'home';
+
+  const lightboxBackdrop = document.getElementById('lightbox-backdrop');
+  const lightboxTitle = document.getElementById('lightbox-title');
+  const lightboxMediaWrap = document.getElementById('lightbox-media-wrap');
+  const lightboxLiveLink = document.getElementById('lightbox-live-link');
+  const lightboxReplayBtn = document.getElementById('lightbox-replay-btn');
+  const lightboxCloseBtn = document.getElementById('lightbox-close-btn');
+
+  const cmdBackdrop = document.getElementById('cmd-backdrop');
+  const cmdInput = document.getElementById('cmd-input');
+  const cmdResults = document.getElementById('cmd-results');
+  const cmdOpenBtn = document.getElementById('cmd-open-btn');
+  const toastEl = document.getElementById('toast');
+
+  let activeLabProjectId = DATA.projects[0].id;
+  let activeSkillFilter = null;
+  let activeEvolutionStageId =
+    (DATA.aiThoughts &&
+      DATA.aiThoughts.evolutionTopic &&
+      DATA.aiThoughts.evolutionTopic.stages[0] &&
+      DATA.aiThoughts.evolutionTopic.stages[0].id) ||
+    'transformers';
+  let showAllEvolutionStages = false;
+  let toastTimer = null;
+  let currentLightboxVideo = null;
+  let currentLightboxGallery = null;
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('is-visible');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.remove('is-visible');
+    }, 2600);
+  }
+
+  function copyEmail() {
+    const email = DATA.profile.email;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard
+        .writeText(email)
+        .then(() => showToast(`Copied ${email} to clipboard`))
+        .catch(() => showToast(`Email: ${email}`));
+    } else {
+      showToast(`Email: ${email}`);
+    }
+  }
+
+  /* ══ NON-LOOPING HD VIDEO PLAYBACK CONTROLLER ══ */
+  function updateVideoControls(videoEl) {
+    if (!videoEl || !videoEl.id) return;
+    const id = videoEl.id.replace(/^video-/, '');
+    const toggleBtn = document.querySelector(`[data-toggle-video="${id}"]`);
+    const badgeEl = document.getElementById(`vbadge-${id}`);
+
+    if (videoEl.ended) {
+      if (toggleBtn) toggleBtn.textContent = 'Play';
+      if (badgeEl) badgeEl.textContent = 'Finished · Click Replay';
+    } else if (videoEl.paused) {
+      if (toggleBtn) toggleBtn.textContent = 'Play';
+      if (badgeEl) badgeEl.textContent = 'Paused';
+    } else {
+      if (toggleBtn) toggleBtn.textContent = 'Pause';
+      if (badgeEl) badgeEl.textContent = 'HD · Playing once';
+    }
+  }
+
+  function playVideoOnce(videoEl, forceRestart = false) {
+    if (!videoEl) return;
+    if (forceRestart) {
+      videoEl.currentTime = 0;
+      videoEl.dataset.playedOnce = 'true';
+      videoEl.play().catch(() => {});
+      updateVideoControls(videoEl);
+      return;
+    }
+    if (videoEl.dataset.playedOnce === 'true') return;
+    videoEl.dataset.playedOnce = 'true';
+    videoEl.play().catch(() => {});
+    updateVideoControls(videoEl);
+  }
+
+  function wireNonLoopingVideos() {
+    const videos = Array.from(document.querySelectorAll('video[data-autoplay-once="true"]'));
+    if (!videos.length) return;
+
+    videos.forEach((v) => {
+      v.loop = false;
+      v.addEventListener('play', () => updateVideoControls(v));
+      v.addEventListener('pause', () => updateVideoControls(v));
+      v.addEventListener('ended', () => updateVideoControls(v));
+    });
+
+    const triggerVisible = () => {
+      if (!window.Portfolio.introFinished) return;
+      videos.forEach((v) => {
+        if (v.dataset.playedOnce === 'true') return;
+        const rect = v.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0) {
+          playVideoOnce(v, false);
+        }
+      });
+    };
+
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (!window.Portfolio.introFinished) return;
+          entries.forEach((entry) => {
+            const v = entry.target;
+            if (entry.isIntersecting) {
+              if (v.dataset.playedOnce !== 'true') {
+                playVideoOnce(v, false);
+              }
+            } else if (!v.paused && !v.ended) {
+              v.pause();
+            }
+          });
+        },
+        { threshold: 0.25 }
+      );
+      videos.forEach((v) => io.observe(v));
+    }
+
+    window.addEventListener('portfolio:intro-done', () => {
+      window.setTimeout(triggerVisible, 120);
+    });
+
+    if (window.Portfolio.introFinished) {
+      window.setTimeout(triggerVisible, 120);
+    }
+  }
+
+  /* ══ PAGE 1: HOME ══ */
+  function renderHomePage() {
+    const heroStageEl = document.getElementById('hero-stage');
+    if (heroStageEl) {
+      const items = [
+        {
+          project: DATA.projects.find((p) => p.id === 'bonk-meadow'),
+          href: './ai-projects.html',
+          videoSrc: './assets/media/aigame1.mp4',
+          posterSrc: './assets/media/aigame1-poster.jpg',
+          isWide: false,
+        },
+        {
+          project: DATA.projects.find((p) => p.id === 'nomad-atlas'),
+          href: './data-distribution.html',
+          staticSrc: './assets/previews/nomadatlas-1.png',
+          isWide: false,
+        },
+        {
+          project: DATA.projects.find((p) => p.id === 'upshot'),
+          href: './game-engine.html',
+          videoSrc: './assets/media/onlyuptps.mp4',
+          posterSrc: './assets/media/onlyuptps-poster.jpg',
+          isWide: true,
+        },
+      ].filter((x) => x.project);
+
+      heroStageEl.innerHTML = items
+        .map((item) => {
+          const p = item.project;
+          const mediaTag = item.videoSrc
+            ? `<video data-autoplay-once="true" muted playsinline preload="metadata" poster="${escapeHtml(item.posterSrc)}" aria-label="${escapeHtml(p.title)} preview"><source src="${escapeHtml(item.videoSrc)}" type="video/mp4" /></video>`
+            : `<img src="${escapeHtml(item.staticSrc)}" alt="${escapeHtml(p.title)} preview" />`;
+
+          return `
+            <a href="${escapeHtml(item.href)}" class="hero-float-card${item.isWide ? ' is-wide' : ''}" title="Explore ${escapeHtml(p.title)}">
+              ${mediaTag}
+              <div class="float-meta">
+                <div>
+                  <span class="float-title">${escapeHtml(p.title)}</span>
+                  <span class="float-host">${escapeHtml(p.liveHost)}</span>
+                </div>
+                <span class="live-dot-badge">LIVE ↗</span>
+              </div>
+            </a>
+          `;
+        })
+        .join('');
+
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!prefersReducedMotion) {
+        heroStageEl.addEventListener('pointermove', (e) => {
+          const rect = heroStageEl.getBoundingClientRect();
+          const nx = (e.clientX - rect.left) / rect.width - 0.5;
+          const ny = (e.clientY - rect.top) / rect.height - 0.5;
+          heroStageEl.style.transform = `perspective(1000px) rotateY(${(nx * 3.2).toFixed(2)}deg) rotateX(${(-ny * 3.2).toFixed(2)}deg)`;
+        });
+        heroStageEl.addEventListener('pointerleave', () => {
+          heroStageEl.style.transform = 'perspective(1000px) rotateY(0deg) rotateX(0deg)';
+        });
+      }
+    }
+
+    const marqueeTrackEl = document.getElementById('marquee-track');
+    if (marqueeTrackEl) {
+      marqueeTrackEl.innerHTML = [...DATA.marqueeTerms, ...DATA.marqueeTerms]
+        .map((term) => `<span class="marquee-item">${escapeHtml(term)}</span>`)
+        .join('');
+    }
+
+    const gatewaysEl = document.getElementById('domain-gateways');
+    if (gatewaysEl) {
+      gatewaysEl.innerHTML = DATA.categories
+        .map((cat) => {
+          const catProjects = DATA.projects.filter((p) => p.category === cat.id);
+          return `
+            <article class="gateway-card reveal" data-cat="${escapeHtml(cat.id)}">
+              <div class="gateway-body">
+                <div>
+                  <div class="section-kicker" style="margin-bottom:0.45rem;">${escapeHtml(cat.kicker)}</div>
+                  <h3 class="card-title">${escapeHtml(cat.title)}</h3>
+                </div>
+                <p class="card-summary">${escapeHtml(cat.description)}</p>
+                <ul class="gateway-list">
+                  ${catProjects
+                    .map(
+                      (p) => `
+                        <li>
+                          <span>${escapeHtml(p.title)}</span>
+                          <span class="host">${escapeHtml(p.code)}</span>
+                        </li>
+                      `
+                    )
+                    .join('')}
+                </ul>
+                <div class="gateway-footer">
+                  <a href="${escapeHtml(cat.pageUrl)}" class="btn-primary">Open ${escapeHtml(cat.shortLabel)} →</a>
+                  <span class="card-subtitle">${catProjects.length} Live ${catProjects.length === 1 ? 'System' : 'Systems'}</span>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    const homeThoughtsEl = document.getElementById('home-thoughts-root');
+    if (homeThoughtsEl && DATA.aiThoughts) {
+      const thoughts = DATA.aiThoughts;
+      const allTopics = [...thoughts.topics, thoughts.evolutionTopic];
+      const stages = thoughts.evolutionTopic.stages || [];
+
+      homeThoughtsEl.innerHTML = `
+        <div class="home-thoughts-shell">
+          <div class="home-thoughts-hero reveal">
+            <div class="home-thoughts-hero-top">
+              <blockquote class="home-thoughts-quote">“${escapeHtml(thoughts.pullQuote)}”</blockquote>
+              <div class="home-thoughts-meta">
+                ${thoughts.pulseMeta
+                  .map(
+                    (m) => `
+                      <div class="pulse-pill">
+                        <span class="pulse-lbl">${escapeHtml(m.label)}</span>
+                        <span class="pulse-val">${escapeHtml(m.value)}</span>
+                      </div>
+                    `
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="home-evolution-bar">
+              <span class="plain-label" style="margin-bottom:0.45rem;">AI Evolution Path · Click Any Era</span>
+              <div class="home-evolution-strip" aria-label="Five eras of modern AI">
+                ${stages
+                  .map(
+                    (st, idx) => `
+                      <a
+                        href="./ai-thoughts.html?stage=${encodeURIComponent(st.id)}#topic-ai-evolution"
+                        class="home-evo-chip"
+                      >
+                        ${escapeHtml(st.title)}
+                      </a>
+                      ${idx < stages.length - 1 ? '<span class="home-evo-arrow" aria-hidden="true">→</span>' : ''}
+                    `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="home-topics-grid">
+            ${allTopics
+              .map(
+                (t) => `
+                  <a
+                    href="./ai-thoughts.html#topic-${escapeHtml(t.id)}"
+                    class="home-topic-card reveal"
+                    data-accent="${escapeHtml(t.accent)}"
+                  >
+                    <div class="home-topic-head">
+                      <span class="thought-num">${escapeHtml(t.num)}</span>
+                      <span class="home-topic-kicker">${escapeHtml(t.kicker)}</span>
+                    </div>
+                    <h3 class="home-topic-title">${escapeHtml(t.shortTitle)}</h3>
+                    <p class="home-topic-preview">${escapeHtml(t.preview)}</p>
+                    <span class="home-topic-link">Read note →</span>
+                  </a>
+                `
+              )
+              .join('')}
+          </div>
+
+          <div class="home-thoughts-cta reveal">
+            <a href="./ai-thoughts.html" class="btn-primary">Read Full Thoughts on AI (6 Topics) →</a>
+            <a href="./ai-thoughts.html#topic-ai-evolution" class="btn-secondary">Explore the 5-Era History of AI</a>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  /* ══ SHARED PROJECT CARD RENDERERS FOR DOMAIN PAGES ══ */
+  function renderCardMetrics(project) {
+    return `
+      <div class="metrics-grid-4">
+        ${project.metrics
+          .map(
+            (m) => `
+              <div class="metric-box">
+                <div class="val">${escapeHtml(m.value)}</div>
+                <div class="lbl">${escapeHtml(m.label)}</div>
+              </div>
+            `
+          )
+          .join('')}
+      </div>
+    `;
+  }
+
+  function renderCardSkills(project) {
+    return `
+      <div class="skill-chips">
+        ${project.skills.map((s) => `<span class="skill-chip">${escapeHtml(s)}</span>`).join('')}
+      </div>
+    `;
+  }
+
+  function renderCardActions(project, liveLabel = 'Open Live Site ↗') {
+    return `
+      <div class="card-actions">
+        <a class="btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
+          ${escapeHtml(liveLabel)}
+        </a>
+        <a class="btn-secondary" href="./architecture.html?project=${escapeHtml(project.id)}">
+          Inspect Architecture →
+        </a>
+        <a class="btn-secondary" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">
+          GitHub ↗
+        </a>
+      </div>
+    `;
+  }
+
+  function renderPlainAndTechnical(project) {
+    const originHtml = project.originNote
+      ? `<p class="tech-footnote">${escapeHtml(project.originNote)}</p>`
+      : '';
+    return `
+      <div class="plain-english-box">
+        <span class="plain-label">In Plain English</span>
+        <p class="plain-text">${escapeHtml(project.plainEnglish)}</p>
+      </div>
+      <div>
+        <span class="plain-label">How It Works Under the Hood</span>
+        <p class="card-summary">${escapeHtml(project.summary)}</p>
+      </div>
+      ${originHtml}
+    `;
+  }
+
+  function renderSpreadCard(project, reversed = false, extraHtml = '') {
+    return `
+      <article class="project-card is-spread reveal${reversed ? ' is-reversed' : ''}" data-project-id="${escapeHtml(project.id)}" data-category="${escapeHtml(project.category)}">
+        <div class="preview-stage" data-cat="${escapeHtml(project.category)}">
+          ${Visuals.renderPreviewStage(project)}
+        </div>
+        <div class="card-content">
+          <div class="card-header-meta">
+            <span class="sys-pill" data-cat="${escapeHtml(project.category)}">${escapeHtml(project.code)} · ${escapeHtml(project.badge)}</span>
+            <span class="live-dot-badge">${escapeHtml(project.liveHost)}</span>
+          </div>
+          <div>
+            <h3 class="card-title">${escapeHtml(project.title)}</h3>
+            <div class="card-subtitle">${escapeHtml(project.subtitle)}</div>
+          </div>
+          ${renderPlainAndTechnical(project)}
+          ${extraHtml}
+          ${renderCardMetrics(project)}
+          ${renderCardSkills(project)}
+          ${renderCardActions(project, project.category === 'gamedev' ? 'Play Live ↗' : 'Open Live Site ↗')}
+        </div>
+      </article>
+    `;
+  }
+
+  function renderCompactCard(project) {
+    return `
+      <article class="project-card reveal" data-project-id="${escapeHtml(project.id)}" data-category="${escapeHtml(project.category)}">
+        <div class="card-media-top" data-cat="${escapeHtml(project.category)}">
+          ${Visuals.renderPreviewStage(project)}
+        </div>
+        <div class="card-content">
+          <div class="card-header-meta">
+            <span class="sys-pill" data-cat="${escapeHtml(project.category)}">${escapeHtml(project.code)} · ${escapeHtml(project.badge)}</span>
+            <span class="live-dot-badge">${escapeHtml(project.liveHost)}</span>
+          </div>
+          <div>
+            <h3 class="card-title">${escapeHtml(project.title)}</h3>
+            <div class="card-subtitle">${escapeHtml(project.subtitle)}</div>
+          </div>
+          ${renderPlainAndTechnical(project)}
+          ${renderCardMetrics(project)}
+          ${renderCardSkills(project)}
+          ${renderCardActions(project)}
+        </div>
+      </article>
+    `;
+  }
+
+  /* ══ PAGE 2: AI PROJECTS ══ */
+  function renderAiPage() {
+    const root = document.getElementById('ai-projects-root');
+    if (!root) return;
+    const bonk = DATA.projects.find((p) => p.id === 'bonk-meadow');
+    const techpulse = DATA.projects.find((p) => p.id === 'techpulse');
+    const aidogs = DATA.projects.find((p) => p.id === 'ai-dogs');
+
+    root.innerHTML = `
+      <div class="ai-asymmetric-layout">
+        ${renderSpreadCard(bonk, false)}
+        <div class="ai-secondary-grid">
+          ${renderCompactCard(techpulse)}
+          ${renderCompactCard(aidogs)}
+        </div>
+      </div>
+    `;
+  }
+
+  /* ══ PAGE 3: DATA DISTRIBUTION ══ */
+  function renderDataPage() {
+    const root = document.getElementById('data-projects-root');
+    if (!root) return;
+    const nomad = DATA.projects.find((p) => p.id === 'nomad-atlas');
+    const dd = DATA.projects.find((p) => p.id === 'deep-dungeons');
+
+    const nomadPipeline = `
+      <div class="inline-pipeline" aria-label="NomadAtlas ETL pipeline">
+        <span>12 Open Datasets</span><span>→</span>
+        <span>process.mjs ETL</span><span>→</span>
+        <span>Isomorphic Calc + esbuild</span><span>→</span>
+        <span>~610 Edge Pages</span>
+      </div>
+    `;
+    const ddPipeline = `
+      <div class="inline-pipeline" aria-label="Deep Dungeons ETL pipeline">
+        <span>Python BeautifulSoup</span><span>→</span>
+        <span>Cheerio + Sanitizer</span><span>→</span>
+        <span>Sharp MD5 WebP</span><span>→</span>
+        <span>Svelte 5 PWA (500F)</span>
+      </div>
+    `;
+
+    root.innerHTML = `
+      <div class="data-spreads-stack">
+        ${renderSpreadCard(nomad, false, nomadPipeline)}
+        ${renderSpreadCard(dd, true, ddPipeline)}
+      </div>
+    `;
+  }
+
+  /* ══ PAGE 4: 3D GAME ENGINE ══ */
+  function renderGamePage() {
+    const root = document.getElementById('game-projects-root');
+    if (!root) return;
+    const upshot = DATA.projects.find((p) => p.id === 'upshot');
+    root.innerHTML = renderSpreadCard(upshot, false, Visuals.renderBiomeStrip(upshot.biomes));
+  }
+
+  /* ══ PAGE 5: ARCHITECTURE LAB & CAPABILITY MATRIX ══ */
+  function renderArchPills() {
+    const archPillsEl = document.getElementById('arch-pills');
+    if (!archPillsEl) return;
+    archPillsEl.innerHTML = DATA.projects
+      .map(
+        (p) => `
+          <button
+            type="button"
+            class="arch-sys-pill${p.id === activeLabProjectId ? ' is-selected' : ''}"
+            data-lab-project="${escapeHtml(p.id)}"
+            aria-pressed="${p.id === activeLabProjectId ? 'true' : 'false'}"
+          >
+            <span>${escapeHtml(p.code)}</span>
+            <span>${escapeHtml(p.title.replace(' (LLM Game)', '').replace(' — Sniff & Tell', '').replace(' (FFXIV)', '').replace(' — Only Up Third-Person Shooter', ''))}</span>
+          </button>
+        `
+      )
+      .join('');
+  }
+
+  function renderArchLabBody() {
+    const archLabBodyEl = document.getElementById('arch-lab-body');
+    if (!archLabBodyEl) return;
+    const project = DATA.projects.find((p) => p.id === activeLabProjectId) || DATA.projects[0];
+    const cat = DATA.categories.find((c) => c.id === project.category);
+    const highlightsHtml = project.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('');
+    const skillGroupsHtml = project.skillGroups
+      .map(
+        (grp) => `
+          <div class="skill-group-card">
+            <div class="skill-group-name">${escapeHtml(grp.group)}</div>
+            <div class="skill-chips">
+              ${grp.items.map((item) => `<span class="skill-chip">${escapeHtml(item)}</span>`).join('')}
+            </div>
+          </div>
+        `
+      )
+      .join('');
+
+    archLabBodyEl.innerHTML = `
+      <div class="arch-lab-top">
+        <div>
+          <span class="sys-pill" data-cat="${escapeHtml(project.category)}">${escapeHtml(project.code)} · ${escapeHtml(project.badge)}</span>
+          <h3 class="card-title" style="margin-top: 0.5rem;">${escapeHtml(project.title)}</h3>
+          <div class="card-subtitle">${escapeHtml(project.subtitle)}</div>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <a class="btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
+            Open Live Site ↗
+          </a>
+          <a class="btn-secondary" href="${escapeHtml(cat ? cat.pageUrl : './index.html')}">
+            View in ${escapeHtml(cat ? cat.shortLabel : 'Domain')}
+          </a>
+          <a class="btn-secondary" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">
+            GitHub Source ↗
+          </a>
+        </div>
+      </div>
+
+      <div class="plain-english-box">
+        <span class="plain-label">Simple Summary</span>
+        <p class="plain-text">${escapeHtml(project.plainEnglish)}</p>
+      </div>
+
+      <div>
+        <div class="skill-group-name">Live Signal-Flow Architecture (Click any stage to inspect)</div>
+        ${Visuals.renderArchitectureFlow(project)}
+      </div>
+
+      <div class="arch-two-col">
+        <div>
+          <div class="skill-group-name">Technical Architecture &amp; Engineering Highlights</div>
+          <ul class="highlights-list">${highlightsHtml}</ul>
+        </div>
+        <div>
+          <div class="skill-group-name">In-Demand Skills &amp; Stack</div>
+          <div class="skill-groups-stack">${skillGroupsHtml}</div>
+        </div>
+      </div>
+    `;
+
+    const nodes = archLabBodyEl.querySelectorAll('[data-arch-idx]');
+    const detailPanel = archLabBodyEl.querySelector('#arch-detail-panel');
+    nodes.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const node = project.architectureNodes[Number(btn.dataset.archIdx)];
+        if (!node || !detailPanel) return;
+        nodes.forEach((b) => {
+          b.classList.remove('is-selected');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('is-selected');
+        btn.setAttribute('aria-pressed', 'true');
+        detailPanel.innerHTML = `<strong>${escapeHtml(node.title)} (${escapeHtml(node.tech)}):</strong> <span>${escapeHtml(node.detail)}</span>`;
+      });
+    });
+  }
+
+  function renderCapabilityMatrix() {
+    const matrixTableEl = document.getElementById('capability-matrix');
+    if (!matrixTableEl) return;
+    matrixTableEl.innerHTML = DATA.capabilityRows
+      .map(
+        (row) => `
+          <div class="matrix-row reveal">
+            <div>
+              <div class="matrix-pillar-kicker">${escapeHtml(row.kicker)}</div>
+              <div class="matrix-pillar-title">${escapeHtml(row.title)}</div>
+            </div>
+            <div class="matrix-skills-wrap">
+              ${row.skills
+                .map(
+                  (skill) => `
+                    <button
+                      type="button"
+                      class="skill-filter-btn"
+                      data-skill-filter="${escapeHtml(skill)}"
+                      aria-pressed="false"
+                    >
+                      ${escapeHtml(skill)}
+                    </button>
+                  `
+                )
+                .join('')}
+            </div>
+            <div class="matrix-proven-by">
+              ${row.provenBy
+                .map((code) => {
+                  const p = DATA.projects.find((item) => item.code === code);
+                  return p
+                    ? `<button type="button" class="mini-btn" data-lab-project="${escapeHtml(p.id)}" title="${escapeHtml(p.title)}">${escapeHtml(code)}</button>`
+                    : '';
+                })
+                .join('')}
+            </div>
+          </div>
+        `
+      )
+      .join('');
+  }
+
+  function applySkillFilter(skill) {
+    activeSkillFilter = activeSkillFilter === skill ? null : skill;
+    const banner = document.getElementById('active-skill-banner');
+    const nameEl = document.getElementById('active-skill-name');
+    const matchesEl = document.getElementById('active-skill-matches');
+
+    document.querySelectorAll('[data-skill-filter]').forEach((btn) => {
+      const match = btn.dataset.skillFilter === activeSkillFilter;
+      btn.classList.toggle('is-active', match);
+      btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+    });
+
+    if (!banner || !nameEl || !matchesEl) return;
+    if (!activeSkillFilter) {
+      banner.classList.remove('is-visible');
+      matchesEl.innerHTML = '';
+      return;
+    }
+
+    const matching = DATA.projects.filter((p) => p.skills.includes(activeSkillFilter));
+    nameEl.textContent = activeSkillFilter;
+    matchesEl.innerHTML = matching
+      .map(
+        (p) =>
+          `<button type="button" class="mini-btn live" data-lab-project="${escapeHtml(p.id)}">${escapeHtml(p.code)} · ${escapeHtml(p.title)}</button>`
+      )
+      .join(' ');
+    banner.classList.add('is-visible');
+  }
+
+  function renderArchitecturePage() {
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get('project');
+    if (requested && DATA.projects.some((p) => p.id === requested)) {
+      activeLabProjectId = requested;
+    }
+    renderArchPills();
+    renderArchLabBody();
+    renderCapabilityMatrix();
+  }
+
+  /* ══ PAGE 6: THOUGHTS ON AI ══ */
+  function renderThoughtSubBlock(topic) {
+    if (topic.radarCards && topic.radarCards.length) {
+      return `
+        <div class="thought-radar-grid" aria-label="Models in active workflow and watchlist">
+          ${topic.radarCards
+            .map(
+              (c) => `
+                <div class="thought-subcard">
+                  <span class="thought-subcard-kicker">${escapeHtml(c.status)}</span>
+                  <div class="thought-subcard-title">${escapeHtml(c.name)}</div>
+                  <p class="thought-subcard-body">${escapeHtml(c.note)}</p>
+                </div>
+              `
+            )
+            .join('')}
+        </div>
+      `;
+    }
+
+    if (topic.comparisonTiers && topic.comparisonTiers.length) {
+      return `
+        <div class="thought-tiers-grid" aria-label="Model economics tiers">
+          ${topic.comparisonTiers
+            .map(
+              (tier) => `
+                <div class="thought-subcard">
+                  <span class="thought-subcard-kicker">${escapeHtml(tier.edge)}</span>
+                  <div class="thought-subcard-title">${escapeHtml(tier.tier)}</div>
+                  <p class="thought-subcard-body">${escapeHtml(tier.fit)}</p>
+                </div>
+              `
+            )
+            .join('')}
+        </div>
+      `;
+    }
+
+    if (topic.pillars && topic.pillars.length) {
+      return `
+        <div class="thought-pillars-grid" aria-label="Frameworks and cloud computing pillars">
+          ${topic.pillars
+            .map(
+              (p) => `
+                <div class="thought-subcard">
+                  <div class="thought-subcard-title">${escapeHtml(p.label)}</div>
+                  <p class="thought-subcard-body">${escapeHtml(p.summary)}</p>
+                </div>
+              `
+            )
+            .join('')}
+        </div>
+      `;
+    }
+
+    return '';
+  }
+
+  function renderEvolutionInteractiveBody() {
+    const bodyEl = document.getElementById('evolution-card-body');
+    const thoughts = DATA.aiThoughts;
+    if (!bodyEl || !thoughts || !thoughts.evolutionTopic) return;
+
+    const stages = thoughts.evolutionTopic.stages || [];
+    const selected = stages.find((s) => s.id === activeEvolutionStageId) || stages[0];
+    if (!selected) return;
+
+    const pipelineHtml = stages
+      .map((st, idx) => {
+        const isSelected = !showAllEvolutionStages && st.id === selected.id;
+        const conduit = idx < stages.length - 1 ? `<div class="arch-conduit" aria-hidden="true"></div>` : '';
+        return `
+          <button
+            type="button"
+            class="evolution-node${isSelected ? ' is-selected' : ''}"
+            data-evo-stage="${escapeHtml(st.id)}"
+            aria-pressed="${isSelected ? 'true' : 'false'}"
+          >
+            <span class="arch-step">${escapeHtml(st.step)}</span>
+            <span class="arch-node-title">${escapeHtml(st.title)}</span>
+            <span class="arch-node-tech">${escapeHtml(st.shortSub)}</span>
+          </button>
+          ${conduit}
+        `;
+      })
+      .join('');
+
+    const detailHtml = showAllEvolutionStages
+      ? `
+        <div class="evolution-all-grid">
+          ${stages
+            .map(
+              (st) => `
+                <div class="evolution-all-row">
+                  <div class="evolution-all-head">
+                    <span class="arch-step">${escapeHtml(st.step)}</span>
+                    <h4>${escapeHtml(st.title)}</h4>
+                    <span class="arch-node-tech">${escapeHtml(st.shortSub)}</span>
+                  </div>
+                  <div class="evolution-detail-grid">
+                    <div class="evo-panel">
+                      <span class="plain-label">In Plain English</span>
+                      <p>${escapeHtml(st.plainEnglish)}</p>
+                    </div>
+                    <div class="evo-panel">
+                      <span class="plain-label">Under the Hood</span>
+                      <p>${escapeHtml(st.technical)}</p>
+                    </div>
+                    <div class="evo-panel evo-panel--take">
+                      <span class="plain-label">My Take</span>
+                      <p>${escapeHtml(st.takeaway)}</p>
+                    </div>
+                  </div>
+                </div>
+              `
+            )
+            .join('')}
+        </div>
+      `
+      : `
+        <div class="evolution-detail-wrap">
+          <div class="evolution-detail-head">
+            <span class="arch-step">${escapeHtml(selected.step)}</span>
+            <h3>${escapeHtml(selected.title)}</h3>
+            <span class="arch-node-tech">${escapeHtml(selected.shortSub)}</span>
+          </div>
+          <div class="evolution-detail-grid">
+            <div class="evo-panel">
+              <span class="plain-label">In Plain English</span>
+              <p>${escapeHtml(selected.plainEnglish)}</p>
+            </div>
+            <div class="evo-panel">
+              <span class="plain-label">Under the Hood</span>
+              <p>${escapeHtml(selected.technical)}</p>
+            </div>
+            <div class="evo-panel evo-panel--take">
+              <span class="plain-label">My Take</span>
+              <p>${escapeHtml(selected.takeaway)}</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+    bodyEl.innerHTML = `
+      <div class="evolution-topbar">
+        <span class="skill-group-name" style="margin-bottom:0;">
+          ${showAllEvolutionStages ? 'Showing all 5 eras side by side' : 'Click any era to inspect in plain English & under the hood'}
+        </span>
+        <button
+          type="button"
+          class="mini-btn${showAllEvolutionStages ? ' live' : ''}"
+          data-toggle-all-eras
+          aria-pressed="${showAllEvolutionStages ? 'true' : 'false'}"
+        >
+          ${showAllEvolutionStages ? 'Switch to Interactive View' : 'Show All 5 Eras'}
+        </button>
+      </div>
+      <div class="evolution-pipeline" role="group" aria-label="Five eras of modern AI">
+        ${pipelineHtml}
+      </div>
+      ${detailHtml}
+    `;
+  }
+
+  function renderEvolutionSection() {
+    const evoRoot = document.getElementById('thoughts-evolution-root');
+    const thoughts = DATA.aiThoughts;
+    if (!evoRoot || !thoughts || !thoughts.evolutionTopic) return;
+
+    const evo = thoughts.evolutionTopic;
+    evoRoot.innerHTML = `
+      <div class="section-header reveal" style="margin-bottom:1.5rem;">
+        <div>
+          <div class="section-kicker" style="color: var(--accent-game);">TOPIC ${escapeHtml(evo.num)} · ${escapeHtml(evo.kicker)}</div>
+          <h2 class="section-title">Understanding the <span class="serif-italic">History of AI</span></h2>
+        </div>
+        <p class="section-desc">${escapeHtml(evo.preview)}</p>
+      </div>
+
+      <article class="thought-card reveal" data-accent="${escapeHtml(evo.accent)}" style="margin-bottom:1.65rem;">
+        <div class="plain-english-box">
+          <span class="plain-label">In Plain English</span>
+          <p class="plain-text">${escapeHtml(evo.tldr)}</p>
+        </div>
+        <div class="thought-prose">
+          ${evo.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
+        </div>
+      </article>
+
+      <div class="evolution-card reveal">
+        <div id="evolution-card-body" class="evolution-card-body"></div>
+      </div>
+    `;
+
+    renderEvolutionInteractiveBody();
+  }
+
+  function wireThoughtsScrollSpy() {
+    const sections = Array.from(document.querySelectorAll('[data-thought-section]'));
+    const tocLinks = Array.from(document.querySelectorAll('[data-toc-target]'));
+    if (!sections.length || !tocLinks.length || !('IntersectionObserver' in window)) return;
+
+    const setActive = (id) => {
+      tocLinks.forEach((link) => {
+        const match = link.dataset.tocTarget === id;
+        link.classList.toggle('is-active', match);
+        if (match) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length) {
+          setActive(visible[0].target.dataset.thoughtSection);
+        }
+      },
+      { rootMargin: '-18% 0px -65% 0px', threshold: 0.05 }
+    );
+
+    sections.forEach((sec) => io.observe(sec));
+  }
+
+  function renderThoughtsPage() {
+    const thoughts = DATA.aiThoughts;
+    if (!thoughts) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const requestedStage = params.get('stage');
+    if (
+      requestedStage &&
+      thoughts.evolutionTopic &&
+      thoughts.evolutionTopic.stages.some((s) => s.id === requestedStage)
+    ) {
+      activeEvolutionStageId = requestedStage;
+      showAllEvolutionStages = false;
+    }
+
+    const pulseStripEl = document.getElementById('thoughts-pulse-strip');
+    if (pulseStripEl) {
+      pulseStripEl.innerHTML = thoughts.pulseMeta
+        .map(
+          (m) => `
+            <div class="pulse-pill">
+              <span class="pulse-lbl">${escapeHtml(m.label)}</span>
+              <span class="pulse-val">${escapeHtml(m.value)}</span>
+            </div>
+          `
+        )
+        .join('');
+    }
+
+    const topicsRoot = document.getElementById('thoughts-topics-root');
+    if (topicsRoot) {
+      const allTopics = [...thoughts.topics, thoughts.evolutionTopic];
+      topicsRoot.innerHTML = `
+        <div class="thoughts-layout">
+          <aside class="thoughts-toc" aria-label="Thoughts on AI topics">
+            <div class="thoughts-toc-card">
+              <div class="skill-group-name">Topics (${allTopics.length})</div>
+              <nav class="thoughts-toc-list">
+                ${allTopics
+                  .map(
+                    (t, idx) => `
+                      <a
+                        href="#topic-${escapeHtml(t.id)}"
+                        class="thoughts-toc-link${idx === 0 ? ' is-active' : ''}"
+                        data-toc-target="${escapeHtml(t.id)}"
+                      >
+                        <span class="toc-num">${escapeHtml(t.num)}</span>
+                        <span>${escapeHtml(t.shortTitle)}</span>
+                      </a>
+                    `
+                  )
+                  .join('')}
+              </nav>
+              <div class="thoughts-toc-pulse">
+                <div class="skill-group-name" style="margin-bottom:0.45rem;">Current AI Radar</div>
+                <div class="toc-radar-row"><span>Using</span><strong>Neon &amp; Astra</strong></div>
+                <div class="toc-radar-row"><span>Past</span><strong>Opus 5.5</strong></div>
+                <div class="toc-radar-row"><span>Watching</span><strong>Opus 5.6</strong></div>
+                <div class="toc-radar-row"><span>Habit</span><strong>Daily AI News</strong></div>
+              </div>
+            </div>
+          </aside>
+
+          <div class="thoughts-stream">
+            ${thoughts.topics
+              .map(
+                (topic) => `
+                  <article
+                    id="topic-${escapeHtml(topic.id)}"
+                    data-thought-section="${escapeHtml(topic.id)}"
+                    class="thought-card reveal"
+                    data-accent="${escapeHtml(topic.accent)}"
+                  >
+                    <div class="thought-card-head">
+                      <span class="thought-num">${escapeHtml(topic.num)}</span>
+                      <span class="sys-pill" data-cat="${escapeHtml(topic.accent === 'game' ? 'gamedev' : topic.accent)}">${escapeHtml(topic.kicker)}</span>
+                    </div>
+                    <h2 class="thought-title">${escapeHtml(topic.title)}</h2>
+                    <div class="plain-english-box">
+                      <span class="plain-label">In Plain English</span>
+                      <p class="plain-text">${escapeHtml(topic.tldr)}</p>
+                    </div>
+                    <div class="thought-prose">
+                      ${topic.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
+                    </div>
+                    ${renderThoughtSubBlock(topic)}
+                    ${
+                      topic.relatedProjectId
+                        ? `
+                          <div class="thought-related-wrap">
+                            <a href="./architecture.html?project=${escapeHtml(topic.relatedProjectId)}" class="thought-related-link">
+                              ${escapeHtml(topic.relatedLabel)}
+                            </a>
+                          </div>
+                        `
+                        : ''
+                    }
+                  </article>
+                `
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    renderEvolutionSection();
+    wireThoughtsScrollSpy();
+
+    if (window.location.hash) {
+      const targetEl = document.getElementById(window.location.hash.slice(1));
+      if (targetEl) {
+        window.setTimeout(() => {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+      }
+    }
+  }
+
+  /* ══ CARD MULTI-SHOT GALLERY SWITCHER ══ */
+  function setGalleryIndex(stackEl, nextIdx) {
+    if (!stackEl) return;
+    const project = DATA.projects.find((p) => p.id === stackEl.dataset.galleryProject);
+    const images = project && project.media && project.media.images;
+    if (!images || !images.length) return;
+
+    const total = images.length;
+    const idx = ((nextIdx % total) + total) % total;
+    const imgData = images[idx];
+
+    stackEl.dataset.galleryIndex = String(idx);
+    const mainImg = stackEl.querySelector('[data-gallery-main-img]');
+    const captionEl = stackEl.querySelector('[data-gallery-caption]');
+    const badgeEl = stackEl.querySelector('[data-gallery-badge]');
+    const shotBtn = stackEl.querySelector('[data-lightbox-type="gallery"]');
+
+    if (mainImg) {
+      mainImg.src = imgData.src;
+      mainImg.alt = `${project.title} — ${imgData.label}`;
+    }
+    if (captionEl) {
+      const idxPad = String(idx + 1).padStart(2, '0');
+      const totalPad = String(total).padStart(2, '0');
+      captionEl.textContent = `${idxPad} / ${totalPad} · ${imgData.label}`;
+      captionEl.title = imgData.label;
+    }
+    if (badgeEl) {
+      badgeEl.textContent = `${idx + 1} / ${total} · ${imgData.shortLabel}`;
+    }
+    if (shotBtn) {
+      shotBtn.dataset.lightboxIndex = String(idx);
+    }
+
+    stackEl.querySelectorAll('[data-gallery-select]').forEach((btn) => {
+      const isMatch = Number(btn.dataset.gallerySelect) === idx;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
+  }
+
+  /* ══ HD VIDEO & IMAGE GALLERY LIGHTBOX ══ */
+  function renderLightboxGallerySlide() {
+    if (!currentLightboxGallery || !lightboxMediaWrap || !lightboxTitle) return;
+    const { project, images, index } = currentLightboxGallery;
+    const total = images.length;
+    const safeIdx = ((index % total) + total) % total;
+    currentLightboxGallery.index = safeIdx;
+    const img = images[safeIdx];
+
+    lightboxTitle.textContent = `${project.title} — ${img.label}`;
+    lightboxMediaWrap.innerHTML = `
+      <img src="${escapeHtml(img.src)}" alt="${escapeHtml(project.title + ' — ' + img.label)}" />
+      <div class="lightbox-gallery-bar">
+        <button type="button" class="mini-btn" data-lb-gallery-step="-1" aria-label="Previous gallery image">← Prev</button>
+        <div class="lightbox-gallery-pills" role="group" aria-label="Select screenshot">
+          ${images
+            .map(
+              (item, i) => `
+                <button
+                  type="button"
+                  class="lightbox-gallery-pill${i === safeIdx ? ' is-active' : ''}"
+                  data-lb-gallery-select="${i}"
+                  aria-pressed="${i === safeIdx ? 'true' : 'false'}"
+                >
+                  ${i + 1} / ${total} · ${escapeHtml(item.shortLabel)}
+                </button>
+              `
+            )
+            .join('')}
+        </div>
+        <button type="button" class="mini-btn" data-lb-gallery-step="1" aria-label="Next gallery image">Next →</button>
+      </div>
+    `;
+  }
+
+  function openGalleryLightbox(projectId, startIndex = 0) {
+    const project = DATA.projects.find((p) => p.id === projectId);
+    const images = project && project.media && project.media.images;
+    if (!project || !images || !images.length || !lightboxBackdrop || !lightboxLiveLink) return;
+
+    currentLightboxVideo = null;
+    currentLightboxGallery = { project, images, index: startIndex };
+    lightboxLiveLink.href = project.liveUrl || '#';
+    if (lightboxReplayBtn) lightboxReplayBtn.style.display = 'none';
+    renderLightboxGallerySlide();
+
+    lightboxBackdrop.classList.add('is-open');
+    lightboxBackdrop.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('modal-open');
+  }
+
+  function openLightbox(type, src, title, liveUrl, posterSrc) {
+    if (!lightboxBackdrop || !lightboxMediaWrap || !lightboxTitle || !lightboxLiveLink) return;
+    lightboxTitle.textContent = title || 'Preview';
+    lightboxLiveLink.href = liveUrl || '#';
+    currentLightboxVideo = null;
+    currentLightboxGallery = null;
+
+    if (type === 'video') {
+      lightboxMediaWrap.innerHTML = `
+        <video id="lightbox-video-el" controls muted playsinline autoplay poster="${escapeHtml(posterSrc || '')}">
+          <source src="${escapeHtml(src)}" type="video/mp4" />
+        </video>
+      `;
+      currentLightboxVideo = document.getElementById('lightbox-video-el');
+      if (currentLightboxVideo) currentLightboxVideo.loop = false;
+      if (lightboxReplayBtn) lightboxReplayBtn.style.display = 'inline-flex';
+    } else {
+      lightboxMediaWrap.innerHTML = `<img src="${escapeHtml(src)}" alt="${escapeHtml(title || 'Preview')}" />`;
+      if (lightboxReplayBtn) lightboxReplayBtn.style.display = 'none';
+    }
+
+    lightboxBackdrop.classList.add('is-open');
+    lightboxBackdrop.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('modal-open');
+  }
+
+  function closeLightbox() {
+    if (!lightboxBackdrop) return;
+    if (currentLightboxVideo && !currentLightboxVideo.paused) {
+      currentLightboxVideo.pause();
+    }
+    if (lightboxMediaWrap) lightboxMediaWrap.innerHTML = '';
+    currentLightboxVideo = null;
+    currentLightboxGallery = null;
+    lightboxBackdrop.classList.remove('is-open');
+    lightboxBackdrop.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('modal-open');
+  }
+
+  /* ══ CROSS-PAGE COMMAND PALETTE (CMD+K) ══ */
+  function buildCommandItems(query) {
+    const q = (query || '').trim().toLowerCase();
+    const items = [];
+
+    DATA.pages.forEach((pg) => {
+      items.push({
+        kind: 'Page',
+        title: `Go to ${pg.label}`,
+        sub: pg.url.replace('./', '/'),
+        search: `page go to ${pg.label}`.toLowerCase(),
+        run: () => {
+          window.location.href = pg.url;
+        },
+      });
+    });
+
+    DATA.projects.forEach((p) => {
+      items.push({
+        kind: p.code,
+        title: `Architecture: ${p.title}`,
+        sub: `${p.liveHost} · ${p.plainEnglish.slice(0, 68)}...`,
+        search: `${p.title} ${p.code} ${p.liveHost} ${p.skills.join(' ')} ${p.originNote || ''}`.toLowerCase(),
+        run: () => {
+          if (currentPage === 'architecture') {
+            activeLabProjectId = p.id;
+            renderArchPills();
+            renderArchLabBody();
+            document.getElementById('architecture-lab')?.scrollIntoView({ behavior: 'smooth' });
+          } else {
+            window.location.href = `./architecture.html?project=${encodeURIComponent(p.id)}`;
+          }
+        },
+      });
+      items.push({
+        kind: 'Live ↗',
+        title: `Open Live Site: ${p.title}`,
+        sub: p.liveUrl,
+        search: `open live ${p.title} ${p.liveUrl}`.toLowerCase(),
+        run: () => window.open(p.liveUrl, '_blank', 'noopener,noreferrer'),
+      });
+    });
+
+    if (DATA.aiThoughts) {
+      const allThoughtTopics = [...DATA.aiThoughts.topics, DATA.aiThoughts.evolutionTopic];
+      allThoughtTopics.forEach((t) => {
+        items.push({
+          kind: `AI ${t.num}`,
+          title: `Thoughts on AI: ${t.title}`,
+          sub: t.tldr.slice(0, 72) + (t.tldr.length > 72 ? '...' : ''),
+          search: `thoughts ai ${t.title} ${t.shortTitle} ${t.kicker} ${t.tldr} ${t.searchTags || ''}`.toLowerCase(),
+          run: () => {
+            if (currentPage === 'thoughts') {
+              document.getElementById(`topic-${t.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+              window.location.href = `./ai-thoughts.html#topic-${encodeURIComponent(t.id)}`;
+            }
+          },
+        });
+      });
+
+      (DATA.aiThoughts.evolutionTopic.stages || []).forEach((st) => {
+        items.push({
+          kind: 'AI Era',
+          title: `History of AI: ${st.title}`,
+          sub: `${st.step} · ${st.shortSub}`,
+          search: `history evolution ai ${st.title} ${st.shortSub} ${st.plainEnglish} ${st.technical}`.toLowerCase(),
+          run: () => {
+            if (currentPage === 'thoughts') {
+              activeEvolutionStageId = st.id;
+              showAllEvolutionStages = false;
+              renderEvolutionInteractiveBody();
+              document.getElementById('topic-ai-evolution')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+              window.location.href = `./ai-thoughts.html?stage=${encodeURIComponent(st.id)}#topic-ai-evolution`;
+            }
+          },
+        });
+      });
+    }
+
+    items.push(
+      {
+        kind: 'Action',
+        title: 'Replay Animated Intro',
+        sub: 'Trigger the opaque 24h gated slogan intro',
+        search: 'replay intro slogan animation',
+        run: () => window.Portfolio.Intro && window.Portfolio.Intro.play(),
+      },
+      {
+        kind: 'Action',
+        title: `Copy Email (${DATA.profile.email})`,
+        sub: 'Copy contact address',
+        search: 'copy email contact',
+        run: () => copyEmail(),
+      }
+    );
+
+    if (!q) return items;
+    return items.filter((item) => item.search.includes(q));
+  }
+
+  function renderCmdResults(query) {
+    if (!cmdResults) return;
+    const matches = buildCommandItems(query);
+    if (!matches.length) {
+      cmdResults.innerHTML = `<div class="cmd-item"><span class="cmd-item-sub">No matching pages, systems, or skills.</span></div>`;
+      return;
+    }
+
+    cmdResults.innerHTML = matches
+      .map(
+        (m, idx) => `
+          <button type="button" class="cmd-item${idx === 0 ? ' is-selected' : ''}" data-cmd-idx="${idx}">
+            <div>
+              <div class="cmd-item-title">${escapeHtml(m.title)}</div>
+              <div class="cmd-item-sub">${escapeHtml(m.sub)}</div>
+            </div>
+            <span class="cmd-item-kind">${escapeHtml(m.kind)}</span>
+          </button>
+        `
+      )
+      .join('');
+
+    cmdResults.querySelectorAll('[data-cmd-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = matches[Number(btn.dataset.cmdIdx)];
+        closeCmdPalette();
+        if (item) item.run();
+      });
+    });
+  }
+
+  function openCmdPalette() {
+    if (!cmdBackdrop || !cmdInput) return;
+    cmdBackdrop.classList.add('is-open');
+    cmdBackdrop.setAttribute('aria-hidden', 'false');
+    cmdInput.value = '';
+    renderCmdResults('');
+    window.setTimeout(() => cmdInput.focus(), 20);
+  }
+
+  function closeCmdPalette() {
+    if (!cmdBackdrop) return;
+    cmdBackdrop.classList.remove('is-open');
+    cmdBackdrop.setAttribute('aria-hidden', 'true');
+  }
+
+  /* ══ SCROLL REVEAL & METRICS COUNT-UP ══ */
+  function wireAnimations() {
+    const revealEls = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              io.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.08 }
+      );
+      revealEls.forEach((el) => io.observe(el));
+    } else {
+      revealEls.forEach((el) => el.classList.add('is-visible'));
+    }
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReducedMotion) {
+      document.querySelectorAll('[data-count-to]').forEach((el) => {
+        const target = Number(el.dataset.countTo);
+        const suffix = el.dataset.countSuffix || '';
+        const pad = Number(el.dataset.countPad) || 0;
+        const duration = 1100;
+        const start = performance.now();
+        function step(now) {
+          const p = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - p, 3);
+          const val = Math.round(target * eased);
+          const txt = pad ? String(val).padStart(pad, '0') : val.toLocaleString('en-US');
+          el.textContent = `${txt}${suffix}`;
+          if (p < 1) window.requestAnimationFrame(step);
+        }
+        window.requestAnimationFrame(step);
+      });
+    }
+  }
+
+  /* ══ GLOBAL EVENT WIRING ══ */
+  function wireEvents() {
+    document.addEventListener('click', (e) => {
+      const toggleVideoBtn = e.target.closest('[data-toggle-video]');
+      if (toggleVideoBtn) {
+        const v = document.getElementById(`video-${toggleVideoBtn.dataset.toggleVideo}`);
+        if (v) {
+          if (v.paused || v.ended) {
+            if (v.ended) v.currentTime = 0;
+            v.play().catch(() => {});
+          } else {
+            v.pause();
+          }
+          updateVideoControls(v);
+        }
+        return;
+      }
+
+      const replayVideoBtn = e.target.closest('[data-replay-video]');
+      if (replayVideoBtn) {
+        const v = document.getElementById(`video-${replayVideoBtn.dataset.replayVideo}`);
+        if (v) playVideoOnce(v, true);
+        return;
+      }
+
+      const labPill = e.target.closest('[data-lab-project]');
+      if (labPill) {
+        activeLabProjectId = labPill.dataset.labProject;
+        renderArchPills();
+        renderArchLabBody();
+        document.getElementById('architecture-lab')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+
+      const skillBtn = e.target.closest('[data-skill-filter]');
+      if (skillBtn) {
+        applySkillFilter(skillBtn.dataset.skillFilter);
+        return;
+      }
+
+      const evoStageBtn = e.target.closest('[data-evo-stage]');
+      if (evoStageBtn) {
+        activeEvolutionStageId = evoStageBtn.dataset.evoStage;
+        showAllEvolutionStages = false;
+        renderEvolutionInteractiveBody();
+        return;
+      }
+
+      const toggleAllErasBtn = e.target.closest('[data-toggle-all-eras]');
+      if (toggleAllErasBtn) {
+        showAllEvolutionStages = !showAllEvolutionStages;
+        renderEvolutionInteractiveBody();
+        return;
+      }
+
+      const gallerySelectBtn = e.target.closest('[data-gallery-select]');
+      if (gallerySelectBtn) {
+        const stack = gallerySelectBtn.closest('[data-gallery-project]');
+        setGalleryIndex(stack, Number(gallerySelectBtn.dataset.gallerySelect));
+        return;
+      }
+
+      const galleryStepBtn = e.target.closest('[data-gallery-step]');
+      if (galleryStepBtn) {
+        const stack = galleryStepBtn.closest('[data-gallery-project]');
+        if (stack) {
+          const cur = Number(stack.dataset.galleryIndex) || 0;
+          setGalleryIndex(stack, cur + Number(galleryStepBtn.dataset.galleryStep));
+        }
+        return;
+      }
+
+      const lbGallerySelectBtn = e.target.closest('[data-lb-gallery-select]');
+      if (lbGallerySelectBtn && currentLightboxGallery) {
+        currentLightboxGallery.index = Number(lbGallerySelectBtn.dataset.lbGallerySelect);
+        renderLightboxGallerySlide();
+        return;
+      }
+
+      const lbGalleryStepBtn = e.target.closest('[data-lb-gallery-step]');
+      if (lbGalleryStepBtn && currentLightboxGallery) {
+        currentLightboxGallery.index += Number(lbGalleryStepBtn.dataset.lbGalleryStep);
+        renderLightboxGallerySlide();
+        return;
+      }
+
+      const lbGalleryOpenBtn = e.target.closest('[data-lightbox-type="gallery"]');
+      if (lbGalleryOpenBtn) {
+        openGalleryLightbox(
+          lbGalleryOpenBtn.dataset.lightboxProject,
+          Number(lbGalleryOpenBtn.dataset.lightboxIndex) || 0
+        );
+        return;
+      }
+
+      const lbBtn = e.target.closest('[data-lightbox-src]');
+      if (lbBtn) {
+        openLightbox(
+          lbBtn.dataset.lightboxType || 'image',
+          lbBtn.dataset.lightboxSrc,
+          lbBtn.dataset.lightboxTitle,
+          lbBtn.dataset.lightboxLive,
+          lbBtn.dataset.lightboxPoster
+        );
+        return;
+      }
+
+      const copyBtn = e.target.closest('[data-copy-email]');
+      if (copyBtn) {
+        copyEmail();
+      }
+    });
+
+    const clearSkillBtn = document.getElementById('clear-skill-btn');
+    if (clearSkillBtn) {
+      clearSkillBtn.addEventListener('click', () => {
+        if (activeSkillFilter) applySkillFilter(activeSkillFilter);
+      });
+    }
+
+    if (lightboxReplayBtn) {
+      lightboxReplayBtn.addEventListener('click', () => {
+        if (currentLightboxVideo) {
+          currentLightboxVideo.currentTime = 0;
+          currentLightboxVideo.play().catch(() => {});
+        }
+      });
+    }
+
+    if (lightboxCloseBtn) lightboxCloseBtn.addEventListener('click', closeLightbox);
+    if (lightboxBackdrop) {
+      lightboxBackdrop.addEventListener('click', (e) => {
+        if (e.target === lightboxBackdrop) closeLightbox();
+      });
+    }
+
+    if (cmdOpenBtn) cmdOpenBtn.addEventListener('click', openCmdPalette);
+    if (cmdBackdrop) {
+      cmdBackdrop.addEventListener('click', (e) => {
+        if (e.target === cmdBackdrop) closeCmdPalette();
+      });
+    }
+    if (cmdInput) {
+      cmdInput.addEventListener('input', () => renderCmdResults(cmdInput.value));
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (cmdBackdrop && cmdBackdrop.classList.contains('is-open')) closeCmdPalette();
+        else openCmdPalette();
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (cmdBackdrop && cmdBackdrop.classList.contains('is-open')) closeCmdPalette();
+        else if (lightboxBackdrop && lightboxBackdrop.classList.contains('is-open')) closeLightbox();
+        return;
+      }
+      if (lightboxBackdrop && lightboxBackdrop.classList.contains('is-open') && currentLightboxGallery) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          currentLightboxGallery.index -= 1;
+          renderLightboxGallerySlide();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          currentLightboxGallery.index += 1;
+          renderLightboxGallerySlide();
+        }
+      }
+    });
+  }
+
+  function centerActiveNavLink() {
+    const nav = document.querySelector('.topbar .nav-links');
+    const active = nav && nav.querySelector('.nav-link.is-active');
+    if (!nav || !active) return;
+    if (nav.scrollWidth > nav.clientWidth) {
+      nav.scrollLeft = Math.max(0, active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2);
+    }
+  }
+
+  /* ══ INIT PER PAGE ══ */
+  if (currentPage === 'home') renderHomePage();
+  else if (currentPage === 'ai') renderAiPage();
+  else if (currentPage === 'data') renderDataPage();
+  else if (currentPage === 'gamedev') renderGamePage();
+  else if (currentPage === 'architecture') renderArchitecturePage();
+  else if (currentPage === 'thoughts') renderThoughtsPage();
+
+  centerActiveNavLink();
+  window.addEventListener('resize', centerActiveNavLink);
+
+  wireAnimations();
+  wireNonLoopingVideos();
+  wireEvents();
+})();

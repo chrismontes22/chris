@@ -1,0 +1,14 @@
+# Raw source recordings & temporary files
+Portfolio movies/
+*.mov
+*.sb-*
+.DS_Store
+
+# Repo & dev config files (not public website assets)
+.git/
+.gitignore
+.assetsignore
+/README.md
+/package.json
+/serve.mjs
+/wrangler.jsonc

@@ -1,0 +1,164 @@
+:root {
+  /* Warm Champagne-Silk & Rose-Stone Surfaces (Distinct from TechPulse) */
+  --bg-canvas: #fbf9f8;
+  --bg-rose: #f3eeee;
+  --bg-mauve: #ebe4e6;
+  --bg-surface: #ffffff;
+  --bg-tinted: #f7f2f3;
+  --bg-plum: #1d1620;
+
+  /* Crisp Warm Plum-Stone Hairlines */
+  --border-subtle: rgba(29, 22, 32, 0.1);
+  --border-mid: rgba(29, 22, 32, 0.18);
+  --border-strong: rgba(29, 22, 32, 0.32);
+  --border-rule: #dfd5d8;
+
+  /* Ink Hierarchy */
+  --text-primary: #1b1520;
+  --text-secondary: #483e4b;
+  --text-muted: #776b7a;
+
+  /* Jewel-Tone Warm Domain Accents */
+  --accent-ai: #9d2645;
+  --accent-ai-2: #c6435e;
+  --accent-ai-soft: rgba(157, 38, 69, 0.08);
+  --accent-ai-border: rgba(157, 38, 69, 0.28);
+
+  --accent-data: #165e63;
+  --accent-data-2: #1e7a7f;
+  --accent-data-soft: rgba(22, 94, 99, 0.08);
+  --accent-data-border: rgba(22, 94, 99, 0.28);
+
+  --accent-game: #a66e14;
+  --accent-game-2: #c48820;
+  --accent-game-soft: rgba(166, 110, 20, 0.09);
+  --accent-game-border: rgba(166, 110, 20, 0.3);
+
+  --status-live: #15803d;
+
+  /* Typography */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radii & Layout */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 9999px;
+
+  --container-max: 1260px;
+  --topbar-h: 64px;
+
+  /* Soft Editorial Shadows */
+  --shadow-soft: 0 2px 6px rgba(29, 22, 32, 0.04), 0 14px 32px -18px rgba(157, 38, 69, 0.14);
+  --shadow-card: 0 4px 12px rgba(29, 22, 32, 0.05), 0 22px 44px -22px rgba(29, 22, 32, 0.14);
+  --shadow-float: 0 18px 42px -14px rgba(29, 22, 32, 0.22), 0 0 0 1px rgba(29, 22, 32, 0.08);
+  --shadow-modal: 0 32px 90px -18px rgba(29, 22, 32, 0.34), 0 0 0 1px rgba(29, 22, 32, 0.12);
+
+  /* Z-index Scale */
+  --z-aurora: 0;
+  --z-canvas: 1;
+  --z-content: 10;
+  --z-topbar: 70;
+  --z-replay: 90;
+  --z-modal: 220;
+  --z-cmd: 300;
+  --z-toast: 400;
+  --z-intro: 9999;
+
+  /* Easing */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-curtain: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html.intro-locked,
+html.intro-pending,
+html.modal-open {
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.62;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-ai);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(157, 38, 69, 0.16);
+  color: var(--text-primary);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-rose);
+}
+::-webkit-scrollbar-thumb {
+  background: #cbbec2;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a5949a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
