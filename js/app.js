@@ -1635,12 +1635,62 @@
     });
   }
 
-  function centerActiveNavLink() {
-    const nav = document.querySelector('.topbar .nav-links');
-    const active = nav && nav.querySelector('.nav-link.is-active');
-    if (!nav || !active) return;
-    if (nav.scrollWidth > nav.clientWidth) {
-      nav.scrollLeft = Math.max(0, active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2);
+  function setupTopbarNav() {
+    const wrap = document.querySelector('.topbar-nav-wrap');
+    const nav = wrap && wrap.querySelector('.nav-links');
+    if (!wrap || !nav) return;
+
+    let lastCanLeft = null;
+    let lastCanRight = null;
+    let fadeRaf = null;
+    let resizeRaf = null;
+
+    function updateNavScrollFades() {
+      fadeRaf = null;
+      const maxScroll = nav.scrollWidth - nav.clientWidth;
+      const canLeft = maxScroll > 2 && nav.scrollLeft > 2;
+      const canRight = maxScroll > 2 && nav.scrollLeft < maxScroll - 2;
+
+      if (canLeft !== lastCanLeft) {
+        wrap.classList.toggle('can-scroll-left', canLeft);
+        lastCanLeft = canLeft;
+      }
+      if (canRight !== lastCanRight) {
+        wrap.classList.toggle('can-scroll-right', canRight);
+        lastCanRight = canRight;
+      }
+    }
+
+    function scheduleFadeUpdate() {
+      if (fadeRaf !== null) return;
+      fadeRaf = window.requestAnimationFrame(updateNavScrollFades);
+    }
+
+    function centerActiveNavLink() {
+      const active = nav.querySelector('.nav-link.is-active');
+      if (active && nav.scrollWidth > nav.clientWidth) {
+        nav.scrollLeft = Math.max(0, active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2);
+      }
+      updateNavScrollFades();
+    }
+
+    nav.addEventListener('scroll', scheduleFadeUpdate, { passive: true });
+
+    window.addEventListener(
+      'resize',
+      () => {
+        if (resizeRaf !== null) return;
+        resizeRaf = window.requestAnimationFrame(() => {
+          resizeRaf = null;
+          centerActiveNavLink();
+        });
+      },
+      { passive: true }
+    );
+
+    centerActiveNavLink();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(centerActiveNavLink).catch(() => {});
     }
   }
 
@@ -1652,8 +1702,7 @@
   else if (currentPage === 'architecture') renderArchitecturePage();
   else if (currentPage === 'thoughts') renderThoughtsPage();
 
-  centerActiveNavLink();
-  window.addEventListener('resize', centerActiveNavLink);
+  setupTopbarNav();
 
   wireAnimations();
   wireNonLoopingVideos();
