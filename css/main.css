@@ -65,6 +65,10 @@
   min-width: 0;
 }
 
+.nav-scroll-cue {
+  display: none;
+}
+
 .brand-mark {
   order: 1;
   display: inline-flex;
@@ -2660,7 +2664,7 @@ main {
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 28px;
+    width: 44px;
     pointer-events: none;
     z-index: 2;
     opacity: 0;
@@ -2668,17 +2672,57 @@ main {
   }
   .topbar-nav-wrap::before {
     left: 0;
-    background: linear-gradient(to right, var(--bg-canvas) 20%, rgba(251, 249, 248, 0));
+    background: linear-gradient(to right, var(--bg-canvas) 54%, rgba(251, 249, 248, 0));
   }
   .topbar-nav-wrap::after {
     right: 0;
-    background: linear-gradient(to left, var(--bg-canvas) 20%, rgba(251, 249, 248, 0));
+    background: linear-gradient(to left, var(--bg-canvas) 54%, rgba(251, 249, 248, 0));
   }
   .topbar-nav-wrap.can-scroll-left::before {
     opacity: 1;
   }
   .topbar-nav-wrap.can-scroll-right::after {
     opacity: 1;
+  }
+  .nav-scroll-cue {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-mid);
+    color: var(--accent-ai);
+    box-shadow: 0 1px 4px rgba(29, 22, 32, 0.08);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease, background-color 0.15s ease, border-color 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .nav-scroll-cue--left {
+    left: 8px;
+  }
+  .nav-scroll-cue--right {
+    right: 8px;
+  }
+  .nav-scroll-cue svg {
+    width: 13px;
+    height: 13px;
+    display: block;
+  }
+  .nav-scroll-cue:active {
+    background: var(--bg-rose);
+    border-color: var(--accent-ai);
+  }
+  .topbar-nav-wrap.can-scroll-left .nav-scroll-cue--left,
+  .topbar-nav-wrap.can-scroll-right .nav-scroll-cue--right {
+    opacity: 1;
+    pointer-events: auto;
   }
   .nav-links {
     display: flex;

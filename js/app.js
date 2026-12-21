@@ -1640,6 +1640,27 @@
     const nav = wrap && wrap.querySelector('.nav-links');
     if (!wrap || !nav) return;
 
+    function createScrollCue(dir) {
+      const isRight = dir === 'right';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `nav-scroll-cue nav-scroll-cue--${dir}`;
+      btn.setAttribute('aria-label', isRight ? 'Scroll navigation right' : 'Scroll navigation left');
+      btn.tabIndex = -1;
+      btn.innerHTML = isRight
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>';
+      btn.addEventListener('click', () => {
+        nav.scrollBy({ left: isRight ? 160 : -160, behavior: 'smooth' });
+      });
+      return btn;
+    }
+
+    const leftCue = wrap.querySelector('.nav-scroll-cue--left') || createScrollCue('left');
+    const rightCue = wrap.querySelector('.nav-scroll-cue--right') || createScrollCue('right');
+    if (!leftCue.isConnected) wrap.appendChild(leftCue);
+    if (!rightCue.isConnected) wrap.appendChild(rightCue);
+
     let lastCanLeft = null;
     let lastCanRight = null;
     let fadeRaf = null;
@@ -1653,10 +1674,12 @@
 
       if (canLeft !== lastCanLeft) {
         wrap.classList.toggle('can-scroll-left', canLeft);
+        leftCue.setAttribute('aria-hidden', canLeft ? 'false' : 'true');
         lastCanLeft = canLeft;
       }
       if (canRight !== lastCanRight) {
         wrap.classList.toggle('can-scroll-right', canRight);
+        rightCue.setAttribute('aria-hidden', canRight ? 'false' : 'true');
         lastCanRight = canRight;
       }
     }
