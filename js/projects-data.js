@@ -68,7 +68,7 @@
         pageUrl: './game-engine.html',
         title: 'Standalone 3D Simulation & Game Engine',
         description:
-          'A full 3D third-person climbing shooter built from scratch in the browser—complete with custom physics, enemy AI, and live synthesized music.',
+          'A full 3D third-person climbing shooter built from scratch in the browser (computer only as of now)—complete with custom physics, enemy AI, and live synthesized music.',
       },
     ],
 
@@ -590,6 +590,7 @@
         badge: 'Standalone 3D Game Category',
         title: 'UPSHOT — Only Up Third-Person Shooter',
         subtitle: 'Three.js / WebGL · Spatial-Hash Physics · 2-Bone IK & WebAudio',
+        platformNote: 'UPSHOT is only for computer (desktop/laptop browsers) as of now—mobile and touch controls are not supported yet.',
         liveUrl: 'https://onlyuptps.montevilla.workers.dev/',
         liveHost: 'onlyuptps.montevilla.workers.dev',
         repoUrl: 'https://github.com/chrismontes22/onlyuptps',
@@ -615,7 +616,7 @@
         userExperience: [
           'Climb a continuous 1,020m vertical course through 6 distinct biomes—from The Scrapyard up to The Outer Reach—complete with ice, bounce pads, conveyors, and lava.',
           'Battle strafing drones, hornet swarms, laser turrets, and 5 biome gunships using 3 distinct weapons, including a recoil-boosting sniper rifle for mid-air saves.',
-          'Play instantly in the browser with keyboard/mouse or gamepad support, 3 scalable graphics quality tiers, and 7 live-synthesized biome soundtracks.',
+          'Play instantly in a computer browser (desktop/laptop only as of now) with keyboard/mouse or gamepad support, 3 scalable graphics quality tiers, and 7 live-synthesized biome soundtracks.',
         ],
         keyChallenge:
           'Building crisp third-person vertical platforming, collision, character animation, and audio entirely in the browser with zero external assets. Solved with a custom 16m spatial-hash OBB/cylinder physics engine, overlap-guarded procedural platform generation, a 30-joint 2-bone IK pilot skeleton, and procedural WebAudio synthesis.',
@@ -854,12 +855,12 @@
           title: 'The Takeoff Is Just Starting',
           accent: 'ai',
           preview:
-            'Since September, model quality has surged—from past work with Opus 5.5 to using Neon and Astra today, with Opus 5.6 ahead.',
+            'Since September, model quality has surged—from past work with Opus 5.5 and DeepSeek-V4.1-Flash-1017 to using Neon and Astra today, with Opus 5.6 ahead.',
           tldr:
-            'The takeoff is just starting. Since September we have seen a dramatic leap in model quality—and having used Opus 5.5 in the past, working daily with Neon and Astra now makes what is coming with Opus 5.6 genuinely exciting.',
+            'The takeoff is just starting. Since September we have seen a dramatic leap in model quality—and having used Opus 5.5 and DeepSeek-V4.1-Flash-1017 in the past, working daily with Neon and Astra now makes what is coming with Opus 5.6 genuinely exciting.',
           paragraphs: [
             'Even after years of steady progress, the takeoff is just starting. Since September, we have seen an extraordinary jump in model quality—not just smoother writing, but far stronger reasoning, cleaner tool use, and much better follow-through on complex work.',
-            'The newest generation of models feels like a step change from where we were even a short time ago. I have used Opus 5.5 in the past, currently rely on Neon and Astra in my day-to-day workflow, and am genuinely excited to see what Opus 5.6 unlocks next.',
+            'The newest generation of models feels like a step change from where we were even a short time ago. I have used Opus 5.5 and DeepSeek-V4.1-Flash-1017 in the past, currently rely on Neon and Astra in my day-to-day workflow, and am genuinely excited to see what Opus 5.6 unlocks next.',
             'When capabilities accelerate this quickly in a matter of months, the question shifts from whether AI is capable enough to how thoughtfully we design workflows and products around it.',
           ],
           radarCards: [
@@ -875,7 +876,7 @@
             },
             {
               status: 'Used Previously',
-              name: 'Opus 5.5',
+              name: 'Opus 5.5 & DeepSeek-V4.1-Flash-1017',
               note: 'Used in past work—gave me a firsthand benchmark for how fast frontier quality is climbing.',
             },
             {
@@ -884,7 +885,7 @@
               note: 'Watching closely to see what the next frontier leap unlocks.',
             },
           ],
-          searchTags: 'takeoff september explosion quality neon astra opus 5.5 opus 5.6 new models',
+          searchTags: 'takeoff september explosion quality neon astra opus 5.5 deepseek deepseek-v4.1-flash-1017 opus 5.6 new models',
         },
         {
           id: 'model-economics',

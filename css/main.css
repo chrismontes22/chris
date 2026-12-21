@@ -1083,6 +1083,46 @@ main {
   line-height: 1.56;
 }
 
+.platform-note-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  padding: 0.72rem 0.95rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent-game-soft);
+  border: 1.5px solid var(--accent-game-border);
+  border-left: 4px solid var(--accent-game);
+}
+
+.platform-note-banner--header {
+  margin-top: 1rem;
+  max-width: 66ch;
+}
+
+.platform-note-badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: var(--accent-game);
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.platform-note-text {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.48;
+  margin: 0;
+}
+
 .card-summary {
   font-size: 0.9rem;
   color: var(--text-secondary);
@@ -2303,7 +2343,7 @@ main {
 
 .toc-radar-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
   font-size: 0.8rem;
@@ -2314,6 +2354,7 @@ main {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--text-primary);
+  text-align: right;
 }
 
 .thoughts-stream {

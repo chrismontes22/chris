@@ -453,6 +453,16 @@
     `;
   }
 
+  function renderPlatformNote(project) {
+    if (!project.platformNote) return '';
+    return `
+      <div class="platform-note-banner" role="note">
+        <span class="platform-note-badge">Computer Only</span>
+        <p class="platform-note-text">${escapeHtml(project.platformNote)}</p>
+      </div>
+    `;
+  }
+
   function renderSpreadCard(project, reversed = false, extraHtml = '') {
     return `
       <article class="project-card is-spread reveal${reversed ? ' is-reversed' : ''}" data-project-id="${escapeHtml(project.id)}" data-category="${escapeHtml(project.category)}">
@@ -467,6 +477,7 @@
             <span class="live-dot-badge">${escapeHtml(project.liveHost)}</span>
           </div>
           ${renderCardTitleRow(project)}
+          ${renderPlatformNote(project)}
           ${renderPlainAndTechnical(project)}
           ${extraHtml}
           ${renderCardMetrics(project)}
@@ -489,6 +500,7 @@
             <span class="live-dot-badge">${escapeHtml(project.liveHost)}</span>
           </div>
           ${renderCardTitleRow(project)}
+          ${renderPlatformNote(project)}
           ${renderPlainAndTechnical(project)}
           ${renderCardMetrics(project)}
           ${renderCardSkills(project)}
@@ -1062,7 +1074,7 @@
               <div class="thoughts-toc-pulse">
                 <div class="skill-group-name" style="margin-bottom:0.45rem;">Current AI Radar</div>
                 <div class="toc-radar-row"><span>Using</span><strong>Neon &amp; Astra</strong></div>
-                <div class="toc-radar-row"><span>Past</span><strong>Opus 5.5</strong></div>
+                <div class="toc-radar-row"><span>Past</span><strong>Opus 5.5 &amp; DeepSeek-V4.1-Flash-1017</strong></div>
                 <div class="toc-radar-row"><span>Watching</span><strong>Opus 5.6</strong></div>
                 <div class="toc-radar-row"><span>Habit</span><strong>Daily AI News</strong></div>
               </div>
