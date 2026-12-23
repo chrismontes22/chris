@@ -21,6 +21,7 @@
 
   let activeLabProjectId = DATA.projects[0].id;
   let activeSkillFilter = null;
+  let activeOtherSkillGroup = 'all';
   let activeEvolutionStageId =
     (DATA.aiThoughts &&
       DATA.aiThoughts.evolutionTopic &&
@@ -742,14 +743,47 @@
     banner.classList.add('is-visible');
   }
 
-  function renderOtherSkills() {
+  function renderOtherSkillsFilters() {
+    const filtersEl = document.getElementById('other-skills-filters');
+    if (!filtersEl || !DATA.otherSkillGroups || !DATA.otherSkills) return;
+
+    filtersEl.innerHTML = DATA.otherSkillGroups
+      .map((grp) => {
+        const count =
+          grp.id === 'all'
+            ? DATA.otherSkills.length
+            : DATA.otherSkills.filter((item) => item.group === grp.id).length;
+        const isActive = grp.id === activeOtherSkillGroup;
+        return `
+          <button
+            type="button"
+            class="arch-sys-pill other-skills-filter-btn${isActive ? ' is-selected' : ''}"
+            data-other-skill-group="${escapeHtml(grp.id)}"
+            aria-pressed="${isActive ? 'true' : 'false'}"
+          >
+            <span>${escapeHtml(grp.label)}</span>
+            <span class="filter-count">${count}</span>
+          </button>
+        `;
+      })
+      .join('');
+  }
+
+  function renderOtherSkills(useReveal = true) {
     const gridEl = document.getElementById('other-skills-grid');
     if (!gridEl || !DATA.otherSkills) return;
 
-    gridEl.innerHTML = DATA.otherSkills
+    const visibleItems =
+      activeOtherSkillGroup === 'all'
+        ? DATA.otherSkills
+        : DATA.otherSkills.filter((item) => item.group === activeOtherSkillGroup);
+
+    const revealClass = useReveal ? ' reveal' : '';
+
+    gridEl.innerHTML = visibleItems
       .map(
         (item) => `
-          <article class="other-skill-card reveal" data-accent="${escapeHtml(item.accent)}">
+          <article id="other-skill-${escapeHtml(item.id)}" class="other-skill-card${revealClass}" data-accent="${escapeHtml(item.accent)}">
             <div class="thought-subcard-kicker">${escapeHtml(item.kicker)}</div>
             <h3 class="card-title">${escapeHtml(item.title)}</h3>
             <p class="card-summary">${escapeHtml(item.summary)}</p>
@@ -762,6 +796,52 @@
       .join('');
   }
 
+  function renderLanguagesAndInterests() {
+    const gridEl = document.getElementById('languages-interests-grid');
+    if (!gridEl) return;
+
+    const languagesCard = DATA.languages
+      ? `
+          <article class="other-skill-card reveal" data-accent="data">
+            <div class="thought-subcard-kicker">Spoken &amp; Written Languages</div>
+            <h3 class="card-title">Bilingual Communication</h3>
+            <p class="card-summary">Clear written and verbal communication across English and Spanish, plus foundational French.</p>
+            <ul class="languages-list">
+              ${DATA.languages
+                .map(
+                  (lang) => `
+                    <li class="language-row">
+                      <div>
+                        <div class="language-name">${escapeHtml(lang.name)}</div>
+                        <div class="language-detail">${escapeHtml(lang.detail)}</div>
+                      </div>
+                      <span class="language-badge">${escapeHtml(lang.level)}</span>
+                    </li>
+                  `
+                )
+                .join('')}
+            </ul>
+          </article>
+        `
+      : '';
+
+    const interests = DATA.additionalInterests;
+    const interestsCard = interests
+      ? `
+          <article class="other-skill-card reveal" data-accent="game">
+            <div class="thought-subcard-kicker">${escapeHtml(interests.kicker)}</div>
+            <h3 class="card-title">${escapeHtml(interests.title)}</h3>
+            <p class="card-summary">${escapeHtml(interests.summary)}</p>
+            <div class="skill-chips">
+              ${interests.tags.map((tag) => `<span class="skill-chip">${escapeHtml(tag)}</span>`).join('')}
+            </div>
+          </article>
+        `
+      : '';
+
+    gridEl.innerHTML = `${languagesCard}${interestsCard}`;
+  }
+
   function renderArchitecturePage() {
     const params = new URLSearchParams(window.location.search);
     const requested = params.get('project');
@@ -770,8 +850,35 @@
     }
     renderArchPills();
     renderArchLabBody();
+  }
+
+  function renderSkillsPage() {
     renderCapabilityMatrix();
-    renderOtherSkills();
+    renderOtherSkillsFilters();
+    renderOtherSkills(true);
+    renderLanguagesAndInterests();
+
+    const params = new URLSearchParams(window.location.search);
+    const requestedSkill = params.get('skill');
+    if (requestedSkill) {
+      const allSkills = (DATA.capabilityRows || []).flatMap((r) => r.skills);
+      if (allSkills.includes(requestedSkill)) {
+        applySkillFilter(requestedSkill);
+        window.setTimeout(() => {
+          document.getElementById('capabilities')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+        return;
+      }
+    }
+
+    if (window.location.hash) {
+      const targetEl = document.getElementById(window.location.hash.slice(1));
+      if (targetEl) {
+        window.setTimeout(() => {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+      }
+    }
   }
 
   /* ══ PAGE 6: THOUGHTS ON AI ══ */
@@ -1349,21 +1456,83 @@
       });
     }
 
+    if (DATA.capabilityRows) {
+      const seenCapSkills = new Set();
+      DATA.capabilityRows.forEach((row) => {
+        row.skills.forEach((skill) => {
+          if (seenCapSkills.has(skill)) return;
+          seenCapSkills.add(skill);
+          items.push({
+            kind: 'Skill',
+            title: `Verified Skill: ${skill}`,
+            sub: `${row.title} · Proven by ${row.provenBy.join(', ')}`,
+            search: `skill verified production capability ${row.title} ${skill} ${row.provenBy.join(' ')}`.toLowerCase(),
+            run: () => {
+              if (currentPage === 'skills') {
+                if (activeSkillFilter !== skill) applySkillFilter(skill);
+                document.getElementById('capabilities')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              } else {
+                window.location.href = `./skills.html?skill=${encodeURIComponent(skill)}#capabilities`;
+              }
+            },
+          });
+        });
+      });
+    }
+
     if (DATA.otherSkills) {
       DATA.otherSkills.forEach((item) => {
         items.push({
           kind: 'Skill',
           title: `Other Skills: ${item.title}`,
           sub: item.summary.slice(0, 72) + (item.summary.length > 72 ? '...' : ''),
-          search: `other skills ${item.kicker} ${item.title} ${item.summary} ${item.tags.join(' ')}`.toLowerCase(),
+          search: `other skills ${item.group || ''} ${item.kicker} ${item.title} ${item.summary} ${item.tags.join(' ')}`.toLowerCase(),
           run: () => {
-            if (currentPage === 'architecture') {
-              document.getElementById('other-skills')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (currentPage === 'skills') {
+              if (activeOtherSkillGroup !== 'all' && activeOtherSkillGroup !== item.group) {
+                activeOtherSkillGroup = 'all';
+                renderOtherSkillsFilters();
+                renderOtherSkills(false);
+              }
+              document.getElementById(`other-skill-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             } else {
-              window.location.href = './architecture.html#other-skills';
+              window.location.href = `./skills.html#other-skill-${encodeURIComponent(item.id)}`;
             }
           },
         });
+      });
+    }
+
+    if (DATA.languages && DATA.languages.length) {
+      items.push({
+        kind: 'Language',
+        title: `Languages: ${DATA.languages.map((l) => `${l.name} (${l.level})`).join(' · ')}`,
+        sub: 'Spoken and written languages',
+        search: `languages bilingual ${DATA.languages.map((l) => `${l.name} ${l.level} ${l.detail}`).join(' ')}`.toLowerCase(),
+        run: () => {
+          if (currentPage === 'skills') {
+            document.getElementById('languages-interests')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else {
+            window.location.href = './skills.html#languages-interests';
+          }
+        },
+      });
+    }
+
+    if (DATA.additionalInterests) {
+      const ai = DATA.additionalInterests;
+      items.push({
+        kind: 'Interest',
+        title: `Interests: ${ai.tags.join(', ')}`,
+        sub: ai.summary.slice(0, 72) + (ai.summary.length > 72 ? '...' : ''),
+        search: `interests exploration ${ai.kicker} ${ai.title} ${ai.summary} ${ai.tags.join(' ')}`.toLowerCase(),
+        run: () => {
+          if (currentPage === 'skills') {
+            document.getElementById('languages-interests')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else {
+            window.location.href = './skills.html#languages-interests';
+          }
+        },
       });
     }
 
@@ -1502,10 +1671,22 @@
 
       const labPill = e.target.closest('[data-lab-project]');
       if (labPill) {
-        activeLabProjectId = labPill.dataset.labProject;
-        renderArchPills();
-        renderArchLabBody();
-        document.getElementById('architecture-lab')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (currentPage === 'architecture') {
+          activeLabProjectId = labPill.dataset.labProject;
+          renderArchPills();
+          renderArchLabBody();
+          document.getElementById('architecture-lab')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.location.href = `./architecture.html?project=${encodeURIComponent(labPill.dataset.labProject)}`;
+        }
+        return;
+      }
+
+      const otherSkillGroupBtn = e.target.closest('[data-other-skill-group]');
+      if (otherSkillGroupBtn) {
+        activeOtherSkillGroup = otherSkillGroupBtn.dataset.otherSkillGroup;
+        renderOtherSkillsFilters();
+        renderOtherSkills(false);
         return;
       }
 
@@ -1735,6 +1916,7 @@
   else if (currentPage === 'data') renderDataPage();
   else if (currentPage === 'gamedev') renderGamePage();
   else if (currentPage === 'architecture') renderArchitecturePage();
+  else if (currentPage === 'skills') renderSkillsPage();
   else if (currentPage === 'thoughts') renderThoughtsPage();
 
   setupTopbarNav();

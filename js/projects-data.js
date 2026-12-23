@@ -18,7 +18,8 @@
       { id: 'ai', label: 'AI Systems', url: './ai-projects.html' },
       { id: 'data', label: 'Data Distribution', url: './data-distribution.html' },
       { id: 'gamedev', label: '3D Engine', url: './game-engine.html' },
-      { id: 'architecture', label: 'Architecture & Skills', url: './architecture.html' },
+      { id: 'architecture', label: 'Architecture', url: './architecture.html' },
+      { id: 'skills', label: 'Skills', url: './skills.html' },
     ],
 
     marqueeTerms: [
@@ -750,25 +751,20 @@
       },
     ],
 
+    otherSkillGroups: [
+      { id: 'all', label: 'All' },
+      { id: 'ai', label: 'AI & ML' },
+      { id: 'engineering', label: 'Engineering & Cloud' },
+      { id: 'enterprise', label: 'Enterprise & Data' },
+      { id: 'leadership', label: 'Strategy & Comms' },
+    ],
+
     otherSkills: [
       {
-        id: 'multidisciplinary-communication',
-        kicker: 'Communication & Collaboration',
-        accent: 'ai',
-        title: 'Multidisciplinary & Plain-English AI Communication',
-        summary:
-          'Multidisciplinary background with a strong focus on translating AI systems, model trade-offs, and technical architecture into clear, approachable language for non-technical teammates and everyday people.',
-        tags: [
-          'Multidisciplinary',
-          'Plain-English AI Translation',
-          'Technical-to-Everyday Clarity',
-          'Cross-Functional Communication',
-        ],
-      },
-      {
         id: 'agentic-tools-model-fluency',
+        group: 'ai',
         kicker: 'AI Tooling & Model Fluency',
-        accent: 'data',
+        accent: 'ai',
         title: 'Codex, Antigravity & Claude Code — Model Selection Intuition',
         summary:
           'Hands-on experience working across Codex, Antigravity, and Claude Code, paired with practical judgment for what each model excels at—matching reasoning depth, coding accuracy, latency, and cost to the job at hand.',
@@ -780,7 +776,158 @@
           'Agentic Coding Workflows',
         ],
       },
+      {
+        id: 'enterprise-ai-llm-compute',
+        group: 'ai',
+        kicker: 'Generative AI & Compute',
+        accent: 'ai',
+        title: 'OpenAI Batch Loops, Enterprise AI & GPU Acceleration',
+        summary:
+          'Cost-efficient OpenAI / ChatGPT API batch processing loops for summarization, insight extraction, and mass text classification; scalable prompt design across 10,000+ data points; internal enterprise IBM WatsonX implementation; Hugging Face & Transformers; and deploying models under GPU (CUDA), Google Colab, and CPU-only constraints.',
+        tags: [
+          'OpenAI / ChatGPT API',
+          'Cost-Efficient Batch Loops',
+          'Summarization & Insight Extraction',
+          'Mass Text Classification',
+          'Prompt Engineering (10,000+ Data Points)',
+          'IBM WatsonX',
+          'Hugging Face & Transformers',
+          'CNNs (70+ Classes)',
+          'CUDA GPU Acceleration',
+          'Google Colab',
+          'CPU-Only / Resource-Constrained AI',
+        ],
+      },
+      {
+        id: 'python-ml-automation',
+        group: 'engineering',
+        kicker: 'Programming & ML Ecosystem',
+        accent: 'data',
+        title: 'Python Ecosystem, ML Libraries & Browser Automation',
+        summary:
+          'Modular Python scripting for automation, API integration, and database interfacing—paired with Flask, core numerical/data/ML stacks, OpenCV computer vision, multi-modal ML pipelines (text, numerical, image), and Selenium browser automation.',
+        tags: [
+          'Python (Scripting, APIs & DB)',
+          'Flask',
+          'NumPy',
+          'Pandas',
+          'scikit-learn (SKLearn)',
+          'OpenCV (cv2)',
+          'Selenium (Browser Automation)',
+          'Text, Numerical & Image ML Pipelines',
+        ],
+      },
+      {
+        id: 'cloud-infra-systems',
+        group: 'engineering',
+        kicker: 'Cloud, DevOps & Systems',
+        accent: 'data',
+        title: 'Multi-Cloud (AWS, GCP, Azure), Infrastructure & Systems',
+        summary:
+          'Cross-cloud fluency across AWS (EC2, S3, IAM, Bedrock, SageMaker), GCP (API calls, auth, Custom Search API), and Microsoft Azure / Azure AI—backed by NGINX reverse proxying/load balancing, SSL/TLS security, Linux administration, shell scripting, and Git.',
+        tags: [
+          'AWS (EC2 · S3 · IAM)',
+          'AWS Bedrock & SageMaker',
+          'Google Cloud Platform (GCP & Auth)',
+          'Google Custom Search API',
+          'Microsoft Azure & Azure AI',
+          'NGINX (Reverse Proxy & Load Balancing)',
+          'SSL/TLS Encryption',
+          'Linux & Linux CLI',
+          'Bash',
+          'PowerShell',
+          'Git',
+        ],
+      },
+      {
+        id: 'databases-financial-analytics',
+        group: 'enterprise',
+        kicker: 'Databases & Analytics',
+        accent: 'data',
+        title: 'SQL, NoSQL & Financial Data Analytics',
+        summary:
+          'Relational and document data modeling across SQL/MySQL and MongoDB, applied to large-scale financial dataset analysis, Yahoo! Finance data ingestion, leveraged ETF risk analysis, and Microsoft Excel reporting workflows.',
+        tags: [
+          'SQL & MySQL',
+          'MongoDB (NoSQL)',
+          'Large-Scale Financial Analysis',
+          'Yahoo! Finance Data Ingestion',
+          'Leveraged ETF Risk Analysis',
+          'Microsoft Excel',
+        ],
+      },
+      {
+        id: 'enterprise-bots-integrations',
+        group: 'enterprise',
+        kicker: 'Enterprise Integrations',
+        accent: 'game',
+        title: 'AI Slack Bots & Enterprise Workflow Integrations',
+        summary:
+          'Multi-functional AI Slack bots connecting multiple third-party APIs, automated AI workflows inside Salesforce CRM and Confluence, and collaborative delivery tracking across Jira.',
+        tags: [
+          'AI Slack Bots (Multi-API)',
+          'Salesforce (CRM Integration)',
+          'Confluence (AI Workflows)',
+          'Jira',
+        ],
+      },
+      {
+        id: 'product-business-strategy',
+        group: 'leadership',
+        kicker: 'Product, Business & Strategy',
+        accent: 'game',
+        title: 'Product Strategy, AI ROI & Technology Leadership',
+        summary:
+          'Balancing technical ambition with business outcomes—evaluating AI ROI and cost-benefit trade-offs, assessing risk, prioritizing user-centric roadmaps in Agile teams, weighing rapid prototyping against scalability, and leading rollout of emerging technologies.',
+        tags: [
+          'Business Acumen & Decision-Making',
+          'Cost-Benefit & AI ROI Evaluation',
+          'Risk Assessment',
+          'Agile Methodologies',
+          'Product Mindset & Prioritization',
+          'Roadmap Planning & Adoption Tracking',
+          'Rapid Prototyping & Scalability',
+          'Technology Leadership',
+        ],
+      },
+      {
+        id: 'multidisciplinary-communication',
+        group: 'leadership',
+        kicker: 'Communication & Customer Experience',
+        accent: 'ai',
+        title: 'Multidisciplinary Communication, Technical Writing & Client Experience',
+        summary:
+          'Translating complex technical and AI concepts into clear business value for clients, non-technical users, and cross-functional teams—through plain-English explanations, thorough implementation guides, stakeholder presentations, and relationship-first customer engagement.',
+        tags: [
+          'Multidisciplinary',
+          'Plain-English AI Translation',
+          'Technical-to-Everyday Clarity',
+          'Technical Communication (Written & Verbal)',
+          'Technical Documentation & Writing',
+          'Cross-Functional Presentations',
+          'Stakeholder Alignment',
+          'Customer Engagement & Service',
+        ],
+      },
     ],
+
+    languages: [
+      { name: 'Spanish', level: 'Fluent', detail: 'Reading, speaking, and writing' },
+      { name: 'French', level: 'Elementary', detail: 'Foundational reading and conversation' },
+    ],
+
+    additionalInterests: {
+      kicker: 'Additional Stated Interests',
+      title: 'Areas of Ongoing Exploration',
+      summary:
+        'Adjacent technical and business domains I actively follow and explore alongside my core AI engineering work.',
+      tags: [
+        'Cybersecurity',
+        'Oracle Cloud Infrastructure (OCI)',
+        'SaaS (Software as a Service)',
+        'Statistical Analysis',
+      ],
+    },
 
     aiThoughts: {
       kicker: 'PERSPECTIVES · FIRST PERSON',
