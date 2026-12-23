@@ -29,70 +29,55 @@ html.intro-pending .intro-overlay,
 .intro-overlay.is-exiting {
   display: flex;
   pointer-events: none;
+  background-color: transparent;
   transform: none;
-  animation: introPortalClose 0.86s cubic-bezier(0.55, 0.02, 0.25, 1) forwards;
+}
+
+.intro-overlay.is-exiting #intro-canvas {
+  z-index: 2;
 }
 
 .intro-overlay.is-exiting .intro-stage {
   will-change: transform, opacity;
-  animation: introStagePullIn 0.82s cubic-bezier(0.5, 0, 0.22, 1) forwards;
+  animation: introStageDissolve 0.24s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .intro-overlay.is-exiting .intro-skip {
   opacity: 0;
   transform: scale(0.85);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
 .intro-overlay.is-exiting .intro-aurora {
-  animation: introAuroraSuck 0.86s cubic-bezier(0.55, 0.02, 0.25, 1) forwards;
+  opacity: 0;
+  transition: none;
 }
 
-@keyframes introPortalClose {
+@keyframes introStageDissolve {
   0% {
-    clip-path: circle(var(--intro-start-r) at var(--intro-exit-x) var(--intro-exit-y));
+    transform: scale(1);
     opacity: 1;
   }
-  12% {
-    clip-path: circle(var(--intro-start-r) at var(--intro-exit-x) var(--intro-exit-y));
-    opacity: 1;
-  }
-  84% {
-    clip-path: circle(20px at var(--intro-exit-x) var(--intro-exit-y));
-    opacity: 1;
+  35% {
+    transform: scale(1.018);
+    opacity: 0.92;
   }
   100% {
-    clip-path: circle(0px at var(--intro-exit-x) var(--intro-exit-y));
+    transform: scale(0.93);
     opacity: 0;
   }
-}
-
-@keyframes introStagePullIn {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-    opacity: 1;
-  }
-  16% {
-    transform: translate3d(0, -10px, 0) scale(1.035) rotate(1.4deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(var(--intro-dx), var(--intro-dy), 0) scale(0.05) rotate(-14deg);
-    opacity: 0;
-  }
-}
-
-@keyframes introAuroraSuck {
-  0% { transform: scale(1) rotate(0deg); opacity: 1; }
-  100% { transform: scale(0.45) rotate(-18deg); opacity: 0.7; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .intro-overlay.is-exiting {
+    background-color: #faf7f6;
     animation: introFadeOut 0.25s ease forwards;
   }
-  .intro-overlay.is-exiting .intro-stage,
+  .intro-overlay.is-exiting .intro-stage {
+    animation: none;
+  }
   .intro-overlay.is-exiting .intro-aurora {
+    opacity: 1;
     animation: none;
   }
   @keyframes introFadeOut {

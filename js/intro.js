@@ -19,11 +19,14 @@
   const ctx = canvas ? canvas.getContext('2d') : null;
 
   let isRunning = false;
+  let isExiting = false;
   let rafId = null;
+  let exitRafId = null;
   let timers = [];
   let startTime = 0;
   let width = 0;
   let height = 0;
+  let dpr = 1;
 
   function readLastSeen() {
     try {
@@ -75,11 +78,15 @@
       window.cancelAnimationFrame(rafId);
       rafId = null;
     }
+    if (exitRafId !== null) {
+      window.cancelAnimationFrame(exitRafId);
+      exitRafId = null;
+    }
   }
 
   function setupCanvas() {
     if (!canvas || !ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = Math.floor(width * dpr);
@@ -149,32 +156,332 @@
     window.dispatchEvent(new CustomEvent('portfolio:intro-done'));
   }
 
-  function applyExitTargetCoords() {
-    if (!overlay) return;
+  const EXIT_JEWEL_RGB = [
+    '157, 38, 69',
+    '198, 67, 94',
+    '166, 110, 20',
+    '22, 94, 99',
+  ];
+  const SHARD_RGB = [
+    '157, 38, 69',
+    '198, 67, 94',
+    '166, 110, 20',
+    '22, 94, 99',
+    '29, 22, 32',
+  ];
+
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function easeInCubic(t) {
+    return t * t * t;
+  }
+
+  function easeInOutQuad(t) {
+    return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  }
+
+  function drawRoundedRectPath(c, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    if (rad <= 0.1) {
+      c.rect(x, y, w, h);
+      return;
+    }
+    c.moveTo(x + rad, y);
+    c.lineTo(x + w - rad, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rad);
+    c.lineTo(x + w, y + h - rad);
+    c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    c.lineTo(x + rad, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rad);
+    c.lineTo(x, y + rad);
+    c.quadraticCurveTo(x, y, x + rad, y);
+    c.closePath();
+  }
+
+  function getExitTarget() {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    let targetX = 84;
-    let targetY = vh - 36;
+    let x = 84;
+    let y = vh - 36;
 
     if (replayBtn) {
       const rect = replayBtn.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        targetX = rect.left + rect.width / 2;
-        targetY = rect.top + rect.height / 2;
+        x = rect.left + rect.width / 2;
+        y = rect.top + rect.height / 2;
       }
     }
 
-    const dx = targetX - vw / 2;
-    const dy = targetY - vh / 2;
-    const startR = Math.ceil(
-      Math.hypot(Math.max(targetX, vw - targetX), Math.max(targetY, vh - targetY)) + 16
-    );
+    return {
+      x: Math.max(20, Math.min(vw - 20, x)),
+      y: Math.max(20, Math.min(vh - 20, y)),
+    };
+  }
 
-    overlay.style.setProperty('--intro-exit-x', `${targetX.toFixed(1)}px`);
-    overlay.style.setProperty('--intro-exit-y', `${targetY.toFixed(1)}px`);
-    overlay.style.setProperty('--intro-dx', `${dx.toFixed(1)}px`);
-    overlay.style.setProperty('--intro-dy', `${dy.toFixed(1)}px`);
-    overlay.style.setProperty('--intro-start-r', `${startR}px`);
+  function captureBackdropSnapshot() {
+    const off = document.createElement('canvas');
+    off.width = Math.max(1, Math.floor(width * dpr));
+    off.height = Math.max(1, Math.floor(height * dpr));
+    const bCtx = off.getContext('2d');
+    if (!bCtx) return null;
+
+    bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bCtx.fillStyle = '#faf7f6';
+    bCtx.fillRect(0, 0, width, height);
+
+    const maxDim = Math.max(width, height);
+    const glows = [
+      { x: width * 0.22, y: height * 0.28, r: maxDim * 0.48, color: 'rgba(157, 38, 69, 0.14)' },
+      { x: width * 0.78, y: height * 0.26, r: maxDim * 0.45, color: 'rgba(166, 110, 20, 0.13)' },
+      { x: width * 0.52, y: height * 0.80, r: maxDim * 0.50, color: 'rgba(22, 94, 99, 0.12)' },
+    ];
+    glows.forEach((g) => {
+      const grad = bCtx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r);
+      grad.addColorStop(0, g.color);
+      grad.addColorStop(1, 'rgba(250, 247, 246, 0)');
+      bCtx.fillStyle = grad;
+      bCtx.fillRect(0, 0, width, height);
+    });
+
+    if (canvas && canvas.width > 0 && canvas.height > 0) {
+      bCtx.drawImage(canvas, 0, 0, width, height);
+    }
+
+    return off;
+  }
+
+  function buildExitTiles(target) {
+    const tileSize = Math.max(84, Math.min(112, Math.round(Math.hypot(width, height) / 13.5)));
+    const cols = Math.max(1, Math.ceil(width / tileSize));
+    const rows = Math.max(1, Math.ceil(height / tileSize));
+    const maxDist = Math.hypot(width, height) || 1;
+    const tiles = [];
+
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        const x = c * tileSize;
+        const y = r * tileSize;
+        const w = Math.min(tileSize, width - x);
+        const h = Math.min(tileSize, height - y);
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        const dist = Math.hypot(cx - target.x, cy - target.y);
+        const distRatio = Math.min(1, dist / maxDist);
+        const seed = Math.random();
+
+        const isNearButton = dist < tileSize * 1.65;
+        const delay = isNearButton
+          ? 20 + (dist / (tileSize * 1.65)) * 80
+          : 110 + (1 - distRatio) * 280 + seed * 42;
+        const dur = 460 + Math.random() * 140;
+
+        const dx = target.x - cx;
+        const dy = target.y - cy;
+        const segLen = Math.hypot(dx, dy) || 1;
+        const perpX = -dy / segLen;
+        const perpY = dx / segLen;
+        const swirlSign = (r + c) % 2 === 0 ? 1 : -1;
+        const swirlAmp = 42 + Math.min(170, dist * 0.16) * (0.65 + Math.random() * 0.6);
+
+        tiles.push({
+          x,
+          y,
+          w,
+          h,
+          cx,
+          cy,
+          sx: x * dpr,
+          sy: y * dpr,
+          sw: w * dpr,
+          sh: h * dpr,
+          delay,
+          dur,
+          ctrlX: (cx + target.x) * 0.5 + perpX * swirlSign * swirlAmp,
+          ctrlY: (cy + target.y) * 0.5 + perpY * swirlSign * swirlAmp,
+          rotTarget: (Math.random() > 0.5 ? 1 : -1) * (0.55 + Math.random() * 1.35),
+          flipSpeed: 1.4 + Math.random() * 2.1,
+          rgb: EXIT_JEWEL_RGB[(r * 3 + c * 5) % EXIT_JEWEL_RGB.length],
+        });
+      }
+    }
+
+    // Draw earlier-departing tiles on top of resting tiles
+    tiles.sort((a, b) => b.delay - a.delay);
+    return tiles;
+  }
+
+  function buildSloganShards(target) {
+    if (!overlay) return [];
+    const anchors = Array.from(
+      overlay.querySelectorAll('.intro-slogan, .intro-kicker, .intro-beacons')
+    )
+      .map((el) => el.getBoundingClientRect())
+      .filter((rect) => rect.width > 0 && rect.height > 0);
+
+    const fallback = {
+      left: width * 0.22,
+      top: height * 0.34,
+      width: width * 0.56,
+      height: height * 0.32,
+    };
+
+    const shards = [];
+    const count = 26;
+    for (let i = 0; i < count; i += 1) {
+      const box = anchors.length ? anchors[i % anchors.length] : fallback;
+      const sx = box.left + Math.random() * box.width;
+      const sy = box.top + Math.random() * box.height;
+      const dist = Math.hypot(target.x - sx, target.y - sy) || 1;
+      const dx = target.x - sx;
+      const dy = target.y - sy;
+      const perpX = -dy / dist;
+      const perpY = dx / dist;
+      const side = i % 2 === 0 ? 1 : -1;
+      const amp = 32 + Math.random() * 95;
+
+      shards.push({
+        cx: sx,
+        cy: sy,
+        size: 10 + Math.random() * 12,
+        delay: 40 + Math.random() * 200,
+        dur: 470 + Math.random() * 150,
+        ctrlX: (sx + target.x) * 0.5 + perpX * side * amp,
+        ctrlY: (sy + target.y) * 0.5 + perpY * side * amp,
+        rotTarget: side * (1.4 + Math.random() * 2.4),
+        rgb: SHARD_RGB[i % SHARD_RGB.length],
+      });
+    }
+    return shards;
+  }
+
+  function drawSquareExitFrame(elapsed, snapshot, tiles, shards, target) {
+    if (!ctx || !canvas) return;
+    ctx.clearRect(0, 0, width, height);
+
+    const splitP = easeOutCubic(Math.min(1, elapsed / 200));
+
+    for (let i = 0; i < tiles.length; i += 1) {
+      const tile = tiles[i];
+      if (elapsed < tile.delay) {
+        const scale = 1 - 0.15 * splitP;
+        const bleed = splitP < 0.02 ? 0.65 : 0;
+        const dw = tile.w * scale + bleed;
+        const dh = tile.h * scale + bleed;
+        const radius = 10 * splitP;
+
+        ctx.save();
+        ctx.translate(tile.cx, tile.cy);
+        if (splitP > 0.04) {
+          ctx.shadowColor = 'rgba(29, 22, 32, 0.12)';
+          ctx.shadowBlur = 10 * splitP;
+          ctx.shadowOffsetY = 3 * splitP;
+        }
+        drawRoundedRectPath(ctx, -dw / 2, -dh / 2, dw, dh, radius);
+        if (snapshot) {
+          ctx.save();
+          ctx.clip();
+          ctx.shadowColor = 'transparent';
+          ctx.drawImage(snapshot, tile.sx, tile.sy, tile.sw, tile.sh, -dw / 2, -dh / 2, dw, dh);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = '#faf7f6';
+          ctx.fill();
+        }
+        if (splitP > 0.05) {
+          ctx.shadowColor = 'transparent';
+          ctx.strokeStyle = `rgba(157, 38, 69, ${(0.24 * splitP).toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
+
+      const rawU = (elapsed - tile.delay) / tile.dur;
+      if (rawU >= 1) continue;
+
+      const u = Math.max(0, rawU);
+      const posT = easeInOutQuad(u) * 0.62 + easeInCubic(u) * 0.38;
+      const inv = 1 - posT;
+      const px = inv * inv * tile.cx + 2 * inv * posT * tile.ctrlX + posT * posT * target.x;
+      const py = inv * inv * tile.cy + 2 * inv * posT * tile.ctrlY + posT * posT * target.y;
+
+      const baseSquare = Math.min(tile.w, tile.h);
+      const curW = tile.w + (baseSquare - tile.w) * u;
+      const curH = tile.h + (baseSquare - tile.h) * u;
+      const scale = 0.85 + (0.08 - 0.85) * easeInCubic(u);
+      const flipCos = Math.cos(u * Math.PI * tile.flipSpeed);
+      const flipX = Math.max(0.22, Math.abs(flipCos));
+      const dw = curW * scale;
+      const dh = curH * scale;
+      const radius = Math.min(14, 10 + u * 4) * scale;
+      const alpha = u > 0.82 ? Math.max(0, (1 - u) / 0.18) : 1;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(px, py);
+      ctx.rotate(tile.rotTarget * easeInOutQuad(u));
+      ctx.scale(flipX, 1);
+
+      drawRoundedRectPath(ctx, -dw / 2, -dh / 2, dw, dh, radius);
+      if (snapshot) {
+        ctx.save();
+        ctx.clip();
+        ctx.drawImage(snapshot, tile.sx, tile.sy, tile.sw, tile.sh, -dw / 2, -dh / 2, dw, dh);
+        ctx.fillStyle = `rgba(${tile.rgb}, ${(0.12 + u * 0.72).toFixed(3)})`;
+        ctx.fillRect(-dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = `rgba(${tile.rgb}, ${(0.28 + u * 0.62).toFixed(3)})`;
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = `rgba(${tile.rgb}, ${(0.34 + (1 - u) * 0.36).toFixed(3)})`;
+      ctx.lineWidth = Math.max(1, 1.4 - u * 0.4);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (let i = 0; i < shards.length; i += 1) {
+      const sh = shards[i];
+      if (elapsed < sh.delay) continue;
+      const u = (elapsed - sh.delay) / sh.dur;
+      if (u >= 1) continue;
+
+      const posT = easeInOutQuad(u) * 0.55 + easeInCubic(u) * 0.45;
+      const inv = 1 - posT;
+      const px = inv * inv * sh.cx + 2 * inv * posT * sh.ctrlX + posT * posT * target.x;
+      const py = inv * inv * sh.cy + 2 * inv * posT * sh.ctrlY + posT * posT * target.y;
+      const size = sh.size * (1 - 0.65 * u);
+      const alpha = u < 0.14 ? u / 0.14 : u > 0.8 ? Math.max(0, (1 - u) / 0.2) : 0.94;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(px, py);
+      ctx.rotate(sh.rotTarget * u);
+      drawRoundedRectPath(ctx, -size / 2, -size / 2, size, size, Math.max(2, size * 0.22));
+      ctx.fillStyle = `rgba(${sh.rgb}, 0.9)`;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (elapsed >= 580 && elapsed <= 960) {
+      const ringP = (elapsed - 580) / 380;
+      const r = 10 + easeOutCubic(ringP) * 44;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(157, 38, 69, ${(0.45 * (1 - ringP)).toFixed(3)})`;
+      ctx.lineWidth = 2.5 * (1 - ringP * 0.6);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   function triggerReplayCatch() {
@@ -188,35 +495,79 @@
     timers.push(clearTimer);
   }
 
+  function completeExitCleanup() {
+    isExiting = false;
+    if (ctx && canvas) ctx.clearRect(0, 0, width, height);
+    overlay.classList.remove('is-exiting', 'phase-1', 'phase-2', 'phase-3');
+    overlay.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('intro-locked');
+    if (progressFill) progressFill.style.width = '0%';
+    notifyIntroDone();
+  }
+
+  function runSquareExitAnimation(snapshot, tiles, shards, target) {
+    const exitStart = performance.now();
+    let maxEnd = 960;
+    tiles.forEach((tile) => {
+      if (tile.delay + tile.dur > maxEnd) maxEnd = tile.delay + tile.dur;
+    });
+    shards.forEach((sh) => {
+      if (sh.delay + sh.dur > maxEnd) maxEnd = sh.delay + sh.dur;
+    });
+    const totalMs = Math.min(1120, Math.ceil(maxEnd + 40));
+
+    function tick(now) {
+      if (!isExiting) return;
+      const elapsed = now - exitStart;
+      drawSquareExitFrame(elapsed, snapshot, tiles, shards, target);
+      if (elapsed >= totalMs) {
+        exitRafId = null;
+        completeExitCleanup();
+        return;
+      }
+      exitRafId = window.requestAnimationFrame(tick);
+    }
+
+    exitRafId = window.requestAnimationFrame(tick);
+  }
+
   function finishIntro() {
-    if (!overlay) return;
+    if (!overlay || isExiting) return;
     isRunning = false;
+    isExiting = true;
     clearTimers();
     writeLastSeen(Date.now());
     updateReplayTooltip();
-    applyExitTargetCoords();
+
+    if (prefersReducedMotion || !canvas || !ctx) {
+      document.documentElement.classList.remove('intro-pending');
+      overlay.classList.remove('is-active');
+      overlay.classList.add('is-exiting');
+      timers.push(window.setTimeout(completeExitCleanup, prefersReducedMotion ? 260 : 40));
+      return;
+    }
+
+    if (width <= 0 || height <= 0) setupCanvas();
+    const target = getExitTarget();
+    const snapshot = captureBackdropSnapshot();
+    const tiles = buildExitTiles(target);
+    const shards = buildSloganShards(target);
+
+    // Draw frame 0 synchronously before revealing transparent overlay background
+    drawSquareExitFrame(0, snapshot, tiles, shards, target);
 
     document.documentElement.classList.remove('intro-pending');
     overlay.classList.remove('is-active');
     overlay.classList.add('is-exiting');
 
-    if (!prefersReducedMotion) {
-      timers.push(window.setTimeout(triggerReplayCatch, 700));
-    }
-
-    const exitTimer = window.setTimeout(() => {
-      overlay.classList.remove('is-exiting', 'phase-1', 'phase-2', 'phase-3');
-      overlay.setAttribute('aria-hidden', 'true');
-      document.documentElement.classList.remove('intro-locked');
-      if (progressFill) progressFill.style.width = '0%';
-      notifyIntroDone();
-    }, prefersReducedMotion ? 40 : 880);
-    timers.push(exitTimer);
+    timers.push(window.setTimeout(triggerReplayCatch, 660));
+    runSquareExitAnimation(snapshot, tiles, shards, target);
   }
 
   function playIntro() {
     if (!overlay) return;
     clearTimers();
+    isExiting = false;
     isRunning = true;
     window.Portfolio.introFinished = false;
 
@@ -227,6 +578,7 @@
     overlay.classList.add('is-active');
 
     setupCanvas();
+    if (ctx) ctx.clearRect(0, 0, width, height);
 
     if (prefersReducedMotion) {
       overlay.classList.add('phase-1', 'phase-2', 'phase-3');
