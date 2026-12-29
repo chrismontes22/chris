@@ -192,14 +192,14 @@
             : `<img src="${escapeHtml(item.staticSrc)}" alt="${escapeHtml(p.title)} preview" />`;
 
           return `
-            <a href="${escapeHtml(item.href)}" class="hero-float-card${item.isWide ? ' is-wide' : ''}" title="Explore ${escapeHtml(p.title)}">
+            <a href="${escapeHtml(item.href)}" class="hero-float-card${item.isWide ? ' is-wide' : ''}" title="Explore ${escapeHtml(p.shortTitle || p.title)}">
               ${mediaTag}
               <div class="float-meta">
                 <div>
-                  <span class="float-title">${escapeHtml(p.title)}</span>
-                  <span class="float-host">${escapeHtml(p.liveHost)}</span>
+                  <span class="float-title">${escapeHtml(p.shortTitle || p.title)}</span>
+                  <span class="float-host">${escapeHtml(p.plainShortDesc || p.badge)}</span>
                 </div>
-                <span class="live-dot-badge">LIVE ↗</span>
+                <span class="live-dot-badge">Explore →</span>
               </div>
             </a>
           `;
@@ -249,10 +249,9 @@
                         <a href="${escapeHtml(getProjectUrl(p))}" class="gateway-project-link" role="listitem">
                           <span class="gateway-project-copy">
                             <span class="gateway-project-name">${escapeHtml(p.shortTitle || p.title)}</span>
-                            <span class="gateway-project-badge">${escapeHtml(p.badge)}</span>
+                            <span class="gateway-project-badge">${escapeHtml(p.plainShortDesc || p.badge)}</span>
                           </span>
                           <span class="gateway-project-meta">
-                            <span class="host">${escapeHtml(p.code)}</span>
                             <span class="gateway-project-arrow" aria-hidden="true">→</span>
                           </span>
                         </a>
@@ -597,7 +596,7 @@
       siblings.length > 1
         ? `
           <nav class="project-sibling-bar" aria-label="${escapeHtml(cat ? cat.shortLabel : 'Domain')} projects">
-            <span class="project-sibling-label">In ${escapeHtml(cat ? cat.shortLabel : 'this domain')}:</span>
+            <span class="project-sibling-label">Also in ${escapeHtml(cat ? cat.shortLabel : 'this category')}:</span>
             ${siblings
               .map(
                 (sib) => `
@@ -606,7 +605,6 @@
                     class="project-sibling-pill${sib.id === project.id ? ' is-current' : ''}"
                     ${sib.id === project.id ? 'aria-current="page"' : ''}
                   >
-                    <span>${escapeHtml(sib.code)}</span>
                     <span>${escapeHtml(sib.shortTitle || sib.title)}</span>
                   </a>
                 `
@@ -619,6 +617,28 @@
     const uxItems = (project.userExperience || [])
       .map((item) => `<li>${escapeHtml(item)}</li>`)
       .join('');
+
+    const wf = project.plainWorkflow;
+    const workflowStepsHtml =
+      wf && wf.steps && wf.steps.length
+        ? `
+          <ol class="plain-workflow-list">
+            ${wf.steps
+              .map(
+                (st, idx) => `
+                  <li class="plain-workflow-item">
+                    <span class="plain-workflow-num">${idx + 1}</span>
+                    <div class="plain-workflow-body">
+                      <div class="plain-workflow-title">${escapeHtml(st.title)}</div>
+                      <p class="plain-workflow-detail">${escapeHtml(st.detail)}</p>
+                    </div>
+                  </li>
+                `
+              )
+              .join('')}
+          </ol>
+        `
+        : '';
 
     const highlightItems = (project.highlights || [])
       .map((h) => {
@@ -666,34 +686,43 @@
           </div>
 
           <div class="project-hero-top">
-            <span class="sys-pill" data-cat="${escapeHtml(project.category)}">${escapeHtml(project.code)} · ${escapeHtml(project.badge)}</span>
+            <span class="sys-pill" data-cat="${escapeHtml(project.category)}">${escapeHtml(cat ? cat.shortLabel : project.category)}</span>
             <span class="live-dot-badge">${escapeHtml(project.liveHost)}</span>
           </div>
 
           <h1 class="page-title">${escapeHtml(project.title)}</h1>
-          <p class="project-hero-subtitle">${escapeHtml(project.subtitle)}</p>
+          <p class="project-hero-subtitle">${escapeHtml(project.plainShortDesc || project.subtitle)}</p>
 
           <div class="project-hero-actions">
             <a class="btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
               Open Live Site ↗
             </a>
             ${extraLinksHtml}
-            <a class="btn-secondary" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">
-              GitHub Source ↗
-            </a>
             <a class="btn-secondary" href="#architecture">
-              Architecture &amp; Stack ↓
+              Technical Breakdown ↓
+            </a>
+            <a class="btn-secondary" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">
+              GitHub ↗
             </a>
           </div>
 
           ${renderPlatformNote(project)}
-          ${renderCardMetrics(project)}
           ${siblingBarHtml}
         </div>
       </section>
 
       <section class="section-band section-band--rose">
         <div class="container">
+          <div class="section-header reveal">
+            <div>
+              <div class="section-kicker">PLAIN-ENGLISH GUIDE · START HERE</div>
+              <h2 class="section-title">What It Does &amp; <span class="serif-italic">How It Works</span></h2>
+            </div>
+            <p class="section-desc">
+              A quick two-step explanation written for everyone—technical architecture and metrics are separated below.
+            </p>
+          </div>
+
           <article class="project-card is-spread reveal" data-project-id="${escapeHtml(project.id)}" data-category="${escapeHtml(project.category)}">
             <div class="preview-stage" data-cat="${escapeHtml(project.category)}">
               <div class="preview-stage-sticky">
@@ -701,10 +730,31 @@
               </div>
             </div>
             <div class="card-content">
-              <div class="plain-english-box">
-                <span class="plain-label">In Plain English</span>
-                <p class="plain-text">${escapeHtml(project.plainEnglish)}</p>
+              <div class="plain-steps-stack">
+                <section class="plain-step-card" aria-label="Step 1: What this project does">
+                  <div class="plain-step-head">
+                    <span class="plain-step-num">Step 01</span>
+                    <span class="plain-step-kicker">What This Project Does</span>
+                  </div>
+                  <p class="plain-text">${escapeHtml(project.plainEnglish)}</p>
+                </section>
+
+                ${
+                  wf
+                    ? `
+                      <section class="plain-step-card" aria-label="Step 2: How the workflow works">
+                        <div class="plain-step-head">
+                          <span class="plain-step-num">Step 02</span>
+                          <span class="plain-step-kicker">How the Workflow Works</span>
+                        </div>
+                        <p class="plain-workflow-intro">${escapeHtml(wf.overview)}</p>
+                        ${workflowStepsHtml}
+                      </section>
+                    `
+                    : ''
+                }
               </div>
+
               ${
                 uxItems
                   ? `
@@ -715,18 +765,12 @@
                   `
                   : ''
               }
-              ${renderProjectExtraVisuals(project)}
-              ${
-                project.keyChallenge
-                  ? `
-                    <div class="challenge-box">
-                      <span class="plain-label">Key Challenge &amp; Solution</span>
-                      <p>${escapeHtml(project.keyChallenge)}</p>
-                    </div>
-                  `
-                  : ''
-              }
-              ${project.originNote ? `<p class="tech-footnote">${escapeHtml(project.originNote)}</p>` : ''}
+              ${project.biomes ? Visuals.renderBiomeStrip(project.biomes) : ''}
+
+              <div class="technical-jump-bar">
+                <span>Want the technical breakdown, metrics, and system architecture?</span>
+                <a href="#architecture" class="mini-btn live">Technical Details ↓</a>
+              </div>
             </div>
           </article>
         </div>
@@ -736,14 +780,35 @@
         <div class="container">
           <div class="section-header reveal">
             <div>
-              <div class="section-kicker">UNDER THE HOOD · ${escapeHtml(project.code)}</div>
-              <h2 class="section-title">Architecture &amp; <span class="serif-italic">Engineering Stack</span></h2>
+              <div class="section-kicker">FOR TECHNICAL READERS · UNDER THE HOOD</div>
+              <h2 class="section-title">Technical Breakdown &amp; <span class="serif-italic">Architecture</span></h2>
             </div>
             <p class="section-desc">${escapeHtml(project.summary)}</p>
           </div>
 
           <div class="arch-lab-card reveal">
             <div class="arch-lab-body">
+              <div class="tech-stack-banner">
+                <span class="plain-label">Technical Stack</span>
+                <p class="tech-stack-line">${escapeHtml(project.subtitle)}</p>
+              </div>
+
+              ${renderCardMetrics(project)}
+              ${project.dataBenchmark ? Visuals.renderDataBenchmark(project) : ''}
+              ${project.inlinePipeline ? Visuals.renderInlinePipeline(project.inlinePipeline, project.category, `${project.title} pipeline`) : ''}
+
+              ${
+                project.keyChallenge
+                  ? `
+                    <div class="challenge-box">
+                      <span class="plain-label">Key Challenge &amp; Technical Solution</span>
+                      <p>${escapeHtml(project.keyChallenge)}</p>
+                    </div>
+                  `
+                  : ''
+              }
+              ${project.originNote ? `<p class="tech-footnote">${escapeHtml(project.originNote)}</p>` : ''}
+
               <div>
                 <div class="skill-group-name">Live Signal-Flow Architecture (Click any stage to inspect)</div>
                 ${Visuals.renderArchitectureFlow(project)}
@@ -755,7 +820,7 @@
                   <ul class="detail-list detail-list--tech">${highlightItems}</ul>
                 </div>
                 <div>
-                  <div class="skill-group-name">In-Demand Skills &amp; Stack</div>
+                  <div class="skill-group-name">Skills &amp; Stack</div>
                   <div class="skill-groups-stack">${skillGroupsHtml}</div>
                   <div style="margin-top: 0.9rem;">
                     <a href="./skills.html#capabilities" class="btn-secondary">Browse Full Skills Matrix →</a>
@@ -833,7 +898,7 @@
                 .map((code) => {
                   const p = DATA.projects.find((item) => item.code === code);
                   return p
-                    ? `<button type="button" class="mini-btn" data-lab-project="${escapeHtml(p.id)}" title="${escapeHtml(p.title)}">${escapeHtml(code)}</button>`
+                    ? `<button type="button" class="mini-btn" data-lab-project="${escapeHtml(p.id)}" title="Open ${escapeHtml(p.title)}">${escapeHtml(p.shortTitle || p.title)}</button>`
                     : '';
                 })
                 .join('')}
@@ -868,7 +933,7 @@
     matchesEl.innerHTML = matching
       .map(
         (p) =>
-          `<button type="button" class="mini-btn live" data-lab-project="${escapeHtml(p.id)}">${escapeHtml(p.code)} · ${escapeHtml(p.title)}</button>`
+          `<button type="button" class="mini-btn live" data-lab-project="${escapeHtml(p.id)}">${escapeHtml(p.shortTitle || p.title)}</button>`
       )
       .join(' ');
     banner.classList.add('is-visible');
@@ -1516,10 +1581,10 @@
 
     DATA.projects.forEach((p) => {
       items.push({
-        kind: p.code,
+        kind: 'Project',
         title: p.title,
-        sub: `${p.badge} · ${p.liveHost}`,
-        search: `${p.title} ${p.shortTitle || ''} ${p.code} ${p.badge} ${p.liveHost} ${p.skills.join(' ')} ${(p.skillGroups || []).flatMap((g) => g.items).join(' ')} ${p.originNote || ''}`.toLowerCase(),
+        sub: p.plainShortDesc || p.badge,
+        search: `${p.title} ${p.shortTitle || ''} ${p.plainShortDesc || ''} ${p.code} ${p.badge} ${p.liveHost} ${p.skills.join(' ')} ${(p.skillGroups || []).flatMap((g) => g.items).join(' ')} ${p.originNote || ''}`.toLowerCase(),
         run: () => {
           window.location.href = getProjectUrl(p);
         },
@@ -1574,14 +1639,20 @@
     if (DATA.capabilityRows) {
       const seenCapSkills = new Set();
       DATA.capabilityRows.forEach((row) => {
+        const provenNames = row.provenBy
+          .map((code) => {
+            const proj = DATA.projects.find((item) => item.code === code);
+            return proj ? (proj.shortTitle || proj.title) : code;
+          })
+          .join(', ');
         row.skills.forEach((skill) => {
           if (seenCapSkills.has(skill)) return;
           seenCapSkills.add(skill);
           items.push({
             kind: 'Skill',
             title: `Verified Skill: ${skill}`,
-            sub: `${row.title} · Proven by ${row.provenBy.join(', ')}`,
-            search: `skill verified production capability ${row.title} ${skill} ${row.provenBy.join(' ')}`.toLowerCase(),
+            sub: `${row.title} · Proven in ${provenNames}`,
+            search: `skill verified production capability ${row.title} ${skill} ${provenNames}`.toLowerCase(),
             run: () => {
               if (currentPage === 'skills') {
                 if (activeSkillFilter !== skill) applySkillFilter(skill);
@@ -2097,10 +2168,10 @@
                   class="nav-submenu-item${isCur ? ' is-current' : ''}"
                   ${isCur ? 'aria-current="page"' : ''}
                 >
-                  <span class="sys-pill" data-cat="${escapeHtml(p.category)}">${escapeHtml(p.code)}</span>
+                  <span class="nav-submenu-dot" data-cat="${escapeHtml(p.category)}" aria-hidden="true"></span>
                   <span class="nav-submenu-item-text">
                     <span class="nav-submenu-item-title">${escapeHtml(p.shortTitle || p.title)}</span>
-                    <span class="nav-submenu-item-sub">${escapeHtml(p.badge)}</span>
+                    <span class="nav-submenu-item-sub">${escapeHtml(p.plainShortDesc || p.badge)}</span>
                   </span>
                   <span class="nav-submenu-item-end">${isCur ? 'Current' : '→'}</span>
                 </a>

@@ -256,6 +256,25 @@
   border-color: var(--border-mid);
 }
 
+.nav-submenu-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--accent-ai);
+  box-shadow: 0 0 0 4px var(--accent-ai-soft);
+}
+
+.nav-submenu-dot[data-cat="data"] {
+  background: var(--accent-data);
+  box-shadow: 0 0 0 4px var(--accent-data-soft);
+}
+
+.nav-submenu-dot[data-cat="gamedev"] {
+  background: var(--accent-game);
+  box-shadow: 0 0 0 4px var(--accent-game-soft);
+}
+
 .nav-submenu-item-text {
   display: flex;
   flex-direction: column;
@@ -1296,6 +1315,170 @@ main {
   line-height: 1.56;
 }
 
+/* ══ TWO-STEP PLAIN-ENGLISH OVERVIEW & TECHNICAL JUMP ══ */
+.plain-steps-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.plain-step-card {
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-tinted);
+  border: 1.5px solid var(--border-rule);
+  border-left: 4px solid var(--accent-ai);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.project-card[data-category="data"] .plain-step-card {
+  border-left-color: var(--accent-data);
+}
+
+.project-card[data-category="gamedev"] .plain-step-card {
+  border-left-color: var(--accent-game);
+}
+
+.plain-step-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.plain-step-num {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.18rem 0.52rem;
+  border-radius: 999px;
+  background: var(--accent-ai);
+  color: #ffffff;
+}
+
+.project-card[data-category="data"] .plain-step-num {
+  background: var(--accent-data);
+}
+
+.project-card[data-category="gamedev"] .plain-step-num {
+  background: var(--accent-game);
+}
+
+.plain-step-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.plain-workflow-intro {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.54;
+}
+
+.plain-workflow-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+  margin-top: 0.15rem;
+}
+
+.plain-workflow-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.68rem;
+  padding: 0.65rem 0.78rem;
+  border-radius: var(--radius-xs);
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+}
+
+.plain-workflow-num {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--accent-ai-soft);
+  color: var(--accent-ai);
+  border: 1px solid var(--accent-ai-border);
+  margin-top: 0.08rem;
+}
+
+.project-card[data-category="data"] .plain-workflow-num {
+  background: var(--accent-data-soft);
+  color: var(--accent-data);
+  border-color: var(--accent-data-border);
+}
+
+.project-card[data-category="gamedev"] .plain-workflow-num {
+  background: var(--accent-game-soft);
+  color: var(--accent-game);
+  border-color: var(--accent-game-border);
+}
+
+.plain-workflow-body {
+  min-width: 0;
+}
+
+.plain-workflow-title {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.plain-workflow-detail {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-top: 0.18rem;
+}
+
+.technical-jump-bar {
+  margin-top: auto;
+  padding: 0.72rem 0.92rem;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  border: 1px solid var(--border-mid);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.tech-stack-banner {
+  padding: 0.78rem 0.95rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-tinted);
+  border: 1px solid var(--border-subtle);
+}
+
+.tech-stack-line {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
 .platform-note-banner {
   display: flex;
   align-items: center;
@@ -1983,7 +2166,7 @@ main {
 
 .matrix-row {
   display: grid;
-  grid-template-columns: 245px minmax(0, 1fr) 185px;
+  grid-template-columns: 245px minmax(0, 1fr) 235px;
   gap: 1.25rem;
   align-items: center;
   padding: 1.2rem 1.45rem;

@@ -6,7 +6,7 @@
   const DATA = {
     profile: {
       name: 'Christopher Montes',
-      role: 'AI Engineer',
+      role: 'AI Builder & Communicator',
       slogan: 'Intelligence, engineered to ship.',
       email: 'chrismontes22@outlook.com',
       github: 'https://github.com/chrismontes22',
@@ -19,60 +19,50 @@
     ],
 
     marqueeTerms: [
-      'Agentic AI',
-      'Multi-Agent Orchestration',
-      'RAG (Retrieval-Augmented Generation)',
-      'Context Engineering',
-      'LLM Guardrails',
-      'Prompt Injection Defense',
-      'Structured Outputs (JSON Schema)',
-      'Streaming Inference (NDJSON)',
-      'Serverless Edge AI',
-      'PEFT / LoRA Fine-Tuning (Unsloth)',
-      'PyTorch & Transfer Learning',
-      'ONNX Runtime',
-      'Vector Databases (ChromaDB)',
-      'Matryoshka Embeddings',
-      'Optuna & Weights & Biases',
-      'Self-Healing CI/CD',
-      'ETL Pipelines',
-      'Three.js / WebGL & 2-Bone IK',
-      'LangChain & LangGraph',
-      'Prompt Evaluation',
-      'Model Evaluation & Calibration',
-      'Data Leakage & Label Audits',
-      'React & TypeScript',
-      'React Native & Expo',
-      'PostgreSQL & Time-Series SQL',
-      'Headless Browser E2E & Jest',
-      'Technical SEO & SSG',
-      'Remotion & FFmpeg',
+      'Plain-English AI Communication',
+      'Practical AI Workflows',
+      'Interactive AI Applications',
+      'Automated AI Newsrooms',
+      'Data Quality & Bias Auditing',
+      'Model Economics & Trade-Offs',
+      'AI Safety & Guardrails',
+      'Interactive Data Tools',
+      'Open-Data Storytelling',
+      'Decision-Support Design',
+      'Stakeholder & Client Clarity',
+      'Product Strategy & AI ROI',
+      'Technical Writing & Guides',
+      'Cross-Functional Translation',
+      'Web & Mobile Prototyping',
+      'Statistical Evaluation',
+      'Workflow Automation',
+      'Interactive 3D Experiences',
     ],
 
     categories: [
       {
         id: 'ai',
-        kicker: 'DOMAIN 01 · AI SYSTEMS',
+        kicker: 'AI Systems',
         shortLabel: 'AI Systems',
-        title: 'AI Systems, Agentic Workflows & Applied ML',
+        title: 'Practical AI Apps & Smart Workflows',
         description:
-          'Interactive multi-character LLM games, an automated newsroom that summarizes tech stories every 12 hours, and a data-audited dog breed vision + RAG platform.',
+          'Interactive AI characters that remember your choices, an automated newsroom that writes clear tech briefings, and a dog breed photo app backed by audited accuracy.',
       },
       {
         id: 'data',
-        kicker: 'DOMAIN 02 · DATA DISTRIBUTION',
+        kicker: 'Data Distribution',
         shortLabel: 'Data Distribution',
-        title: 'ETL Pipelines & Global Data Distribution',
+        title: 'Interactive Data Tools & Mobile Guides',
         description:
-          'Massive public and community datasets cleaned, combined, and packaged into ultra-fast websites with zero backend lag.',
+          'Large public and community datasets cleaned, organized, and turned into fast, easy-to-use comparison tools and pocket guides.',
       },
       {
         id: 'gamedev',
-        kicker: 'DOMAIN 03 · 3D GAME ENGINE',
-        shortLabel: '3D Game Engine',
-        title: 'Standalone 3D Simulation & Game Engine',
+        kicker: '3D Engine',
+        shortLabel: '3D Engine',
+        title: 'Interactive 3D Browser Game',
         description:
-          'A full 3D third-person climbing shooter built from scratch in the browser (computer only as of now)—complete with custom physics, enemy AI, and live synthesized music.',
+          'A full 3D third-person climbing shooter built from scratch for desktop browsers—with custom physics, smart enemy pacing, and live-generated music.',
       },
     ],
 
@@ -84,6 +74,7 @@
         badge: 'Multi-Agent LLM Game',
         title: 'Bonk Meadow (LLM Game)',
         shortTitle: 'Bonk Meadow',
+        plainShortDesc: 'Cozy 3D village with AI characters who remember you',
         pageUrl: './bonk-meadow.html',
         subtitle: 'Cloudflare Workers AI · Gemma 4 26B · Three.js',
         liveUrl: 'https://aigame.montevilla.workers.dev/',
@@ -108,12 +99,38 @@
         },
         plainEnglish:
           'A cozy 3D village game where three AI characters actually notice what you do, remember how you treated them, gossip to each other, and write a custom good or bad ending just for your playthrough.',
+        plainWorkflow: {
+          overview:
+            'Whenever you speak, give a gift, or play a prank, a four-step workflow keeps the villagers believable, safe, and quick to respond.',
+          steps: [
+            {
+              title: 'Notice who is nearby',
+              detail:
+                'The game checks which villagers are close enough to see or hear what happened, and groups rapid actions together so the AI is not overloaded.',
+            },
+            {
+              title: 'Screen for safety & separate roles',
+              detail:
+                'A safety check filters out inappropriate input or attempts to break character, while each villager receives only their own personality and memories.',
+            },
+            {
+              title: 'Choose words, mood & memories',
+              detail:
+                'Nearby villagers reply one by one—deciding what to say, which expression and animation to play, how their opinion of you shifts, and what to remember.',
+            },
+            {
+              title: 'Bring the village to life',
+              detail:
+                'Responses appear live as soon as each character finishes, idle villagers gossip later, and the background music adapts to how well the village likes you.',
+            },
+          ],
+        },
         summary:
           'Powered by multi-agent LLM orchestration on Cloudflare Workers AI. Each villager runs inside an isolated persona prompt returning strict JSON schemas for spoken lines, facial emotions, 3D animations, clamped relationship points, and persistent memories—protected by 6 layers of prompt-injection guardrails.',
         userExperience: [
           'Talk directly to three distinct 3D villagers who react in character with matching facial expressions, animations, and spoken dialogue bubbles.',
           'Gifts, bonks, speech, and minigames are witnessed by nearby characters (within 11m–22m), who remember your actions and gossip to each other during idle banter.',
-          'Adaptive WebAudio music shifts harmony dynamically based on how well—or poorly—the village currently likes you, leading to a custom playthrough ending.',
+          'Adaptive background music shifts harmony dynamically based on how well—or poorly—the village currently likes you, leading to a custom playthrough ending.',
         ],
         keyChallenge:
           'Preventing cross-character voice bleed, prompt injection, and runaway serverless inference costs. Solved by isolating each villager’s system prompt, enforcing strict JSON schema bounds in normalizeReact() with optional Llama Guard 3 8B moderation, and batching client events (200ms/900ms) with spatial witness filtering.',
@@ -194,6 +211,7 @@
         badge: 'Autonomous Gemini Pipeline',
         title: 'TechPulse',
         shortTitle: 'TechPulse',
+        plainShortDesc: 'Automated tech newsroom with plain-English briefings',
         pageUrl: './techpulse.html',
         subtitle: 'Google Gemini · Self-Healing CI/CD · Python ETL',
         liveUrl: 'https://automated-website.pages.dev/',
@@ -221,12 +239,38 @@
         },
         plainEnglish:
           'A completely hands-off tech news website that wakes up every 12 hours, reads the latest tech and security articles, writes clean jargon-free summaries, sorts them into categories, and fixes itself automatically if an update ever fails.',
+        plainWorkflow: {
+          overview:
+            'Every 12 hours, a hands-off four-step newsroom gathers fresh tech stories, removes repeats, writes short plain-English briefings, and publishes updates on its own.',
+          steps: [
+            {
+              title: 'Gather a balanced mix of stories',
+              detail:
+                'Twice a day, the system scans 20 AI, market, hardware, and security topics while capping each publisher at one story per batch for variety.',
+            },
+            {
+              title: 'Read full articles & filter repeats',
+              detail:
+                'It pulls the complete article text and skips stories that match an already-published headline or link so readers never see duplicates.',
+            },
+            {
+              title: 'Summarize clearly & sort topics',
+              detail:
+                'An AI editor turns each story into a crisp, jargon-free briefing and files it into one of four categories—or drops off-topic noise automatically.',
+            },
+            {
+              title: 'Publish & recover automatically',
+              detail:
+                'New briefings go live as fast-loading web pages, and if an update ever hits a snag, a backup watcher automatically retries two hours later.',
+            },
+          ],
+        },
         summary:
           'Two-stage Google Gemini pipeline (temperature=0) running via GitHub Actions. Fetches 20 NewsAPI topics, scrapes full bodies via Trafilatura, generates deterministic summaries and 4-category routing across 7,486 stories, and uses a retry-watcher workflow for delayed self-healing.',
         userExperience: [
           'Browse thousands of deduplicated AI, market, hardware, and cybersecurity stories condensed into crisp, jargon-free briefings.',
           'Filter effortlessly across 4 curated verticals with a balanced mix of sources (capped at 1 article per publisher per batch) and light/dark reading modes.',
-          'Fresh updates arrive automatically every 12 hours as static JSON hosted on Cloudflare Pages—so pages load instantly with zero backend wait.',
+          'Fresh updates arrive automatically every 12 hours as lightweight web pages that load instantly without waiting on a slow database.',
         ],
         keyChallenge:
           'Keeping an unattended LLM newsroom reliable against API rate limits, flaky scrapes, and transient workflow failures. Solved with temperature=0 deterministic routing, 6-attempt exponential backoff with 5s RPM throttling, resumable state checkpoints, and a retry.flag + retry-watcher.yml workflow that automatically reschedules failed runs ~2 hours later.',
@@ -301,6 +345,7 @@
         badge: 'Data-Centric ML · Vision + RAG',
         title: 'AI Dogs — Sniff & Tell',
         shortTitle: 'AI Dogs',
+        plainShortDesc: 'Identify dog breeds from photos with audited accuracy',
         pageUrl: './ai-dogs.html',
         subtitle: '10,608-Image Leakage Audit · DINOv2 + EfficientNet-B0 · Calibration & 3-Agent RAG',
         liveUrl: 'https://aidogs.pages.dev/',
@@ -308,12 +353,12 @@
         repoUrl: 'https://github.com/chrismontes22/static_dog_breed_id',
         extraLinks: [
           {
-            label: 'Evaluation Report ↗',
-            url: 'https://github.com/chrismontes22/static_dog_breed_id/blob/main/training/docs/before-and-after.md',
+            label: '5 Visual Infographics (PDF) ↗',
+            url: 'https://github.com/chrismontes22/static_dog_breed_id/blob/main/training/docs/dog-breed-five-infographics.pdf',
           },
           {
-            label: '5 Infographics (PDF) ↗',
-            url: 'https://github.com/chrismontes22/static_dog_breed_id/blob/main/training/docs/dog-breed-five-infographics.pdf',
+            label: 'Full Evaluation Report ↗',
+            url: 'https://github.com/chrismontes22/static_dog_breed_id/blob/main/training/docs/before-and-after.md',
           },
         ],
         media: {
@@ -322,23 +367,23 @@
           images: [
             {
               src: './assets/previews/aidogs-scorecard.png',
-              label: 'V2 Scorecard · 96.19% Top-1 & 96.20% Macro F1 (1,075 Photos)',
+              label: 'Model Scorecard · 96.2% First-Choice Accuracy (1,075 Photos)',
               shortLabel: 'Scorecard',
             },
             {
               src: './assets/previews/aidogs-label-audit.png',
-              label: 'Data Audit · Same Photo, Conflicting Breed Labels (20 Groups)',
+              label: 'Data Audit · Catching Identical Photos With Conflicting Labels',
               shortLabel: 'Label Audit',
             },
             {
               src: './assets/previews/aidogs-calibration.png',
-              label: 'Calibration · Temperature Scaling Cut ECE 5.03% → 0.84%',
-              shortLabel: 'Calibration',
+              label: 'Confidence Check · Making Predicted Percentages Match Reality',
+              shortLabel: 'Confidence',
             },
             {
               src: './assets/previews/aidogs-review.png',
-              label: 'Decision Support · 90% Threshold Flags 70.7% of Errors',
-              shortLabel: 'Threshold QA',
+              label: 'Safety Net · Flagging Uncertain Photos Catches 70.7% of Mistakes',
+              shortLabel: 'Safety Net',
             },
           ],
           video: {
@@ -368,14 +413,40 @@
         },
         plainEnglish:
           'Built around a rigorous data audit and statistical evaluation workflow across 10,608 dog photos: first cleaning duplicate leaks and conflicting breed labels, then training and calibrating a 73-breed vision model whose errors dropped by half—paired with a live web app where you can upload a dog photo and ask care or temperament questions.',
+        plainWorkflow: {
+          overview:
+            'Before the app ever guesses a breed, a four-step data workflow cleans the photo archive, measures real accuracy honestly, calibrates confidence percentages, and answers everyday pet questions.',
+          steps: [
+            {
+              title: 'Clean the photo library first',
+              detail:
+                'All 10,608 source photos were audited for exact copies, near-duplicate crops, and conflicting breed labels—setting aside 1,268 problem photos so the test stays fair.',
+            },
+            {
+              title: 'Compare visual patterns reliably',
+              detail:
+                'Two pretrained vision models extract visual traits from each photo, and three averaged lightweight classifiers cut first-choice mistakes in half (from 82 down to 41).',
+            },
+            {
+              title: 'Make confidence scores honest',
+              detail:
+                'Predicted percentages are calibrated so a 90%+ match is right nearly 99% of the time, uncertain guesses are flagged for review, and suspect training labels go to a human review sheet.',
+            },
+            {
+              title: 'Identify & answer questions live',
+              detail:
+                'Upload or snap a dog photo to get the top 3 breed matches, then ask everyday questions about care, temperament, or diet backed by a breed library and live web search.',
+            },
+          ],
+        },
         originNote:
           'Data & engineering evolution: AI Dogs started as an early PyTorch EfficientNet-B0/ResNet project trained on limited compute (plus an Unsloth LoRA experiment), then grew into a reproducible data-centric ML workflow—auditing 10,608 source images for cross-split leakage (19.91% original test overlap) and label conflicts, caching frozen DINOv2 + EfficientNet-B0 features to train 92.8% fewer parameters in seconds, and publishing paired bootstrap tests, calibration curves, and reproducible CSV/NPZ measurements. While modern multimodal LLMs often win on cost-benefit for general classification, this project showcases disciplined dataset auditing, honest uncertainty reporting, and lightweight serving.',
         summary:
           'End-to-end data-centric ML workflow and live application across 73 dog breeds. Audits 10,608 source images with SHA-256 digests, thumbnail correlation, DINOv2 neighbor graphs, and SIFT affine alignment to exclude 1,268 duplicates and mixed-label conflicts (9,340 leak-free photos, 0 cross-split overlap), averages a 3-seed linear probe over cached 3,200-dim DINOv2 + EfficientNet-B0 features (96.19% top-1, 96.20% macro F1, 0.84% ECE on 1,075 shared test photos—halving archived ResNet errors from 82 to 41), audits 7,249 training images via 5-fold OOF review, and serves live V2 predictions alongside a 3-agent ChromaDB (15,000 vectors) + Gemini + Tavily RAG backend.',
         userExperience: [
-          'Explore the full reproducible data-audit package in the repo—including paired before/after benchmarks on 1,075 identical photos, 5 infographics, reliability/threshold charts, an 84-photo label-review worksheet, and raw CSV/NPZ probability matrices.',
-          'Upload any photo or snap one live via WebRTC to get calibrated top-3 matches across 73 breeds from the deployed V2 DINOv2 + EfficientNet-B0 Hugging Face backend.',
-          'Ask follow-up questions about care, temperament, exercise, and diet—grounded in 15,000 ChromaDB breed chunks with automatic Tavily live web fallback.',
+          'Upload a photo or snap one with your phone or webcam to see the top 3 most likely breeds across 73 dog breeds in seconds.',
+          'Ask follow-up questions about care, temperament, exercise, and diet—answered from a curated breed knowledge library with live web search backup.',
+          'Browse the companion visual infographics and full before-and-after data report showing how cleaning the photos cut errors in half.',
         ],
         keyChallenge:
           'Uncovering 19.91% (218 / 1,095) visual train-to-test leakage, 20 mixed-label duplicate groups, and poorly calibrated probabilities (10.40% ECE on the archived ResNet). Solved with a graph-clustered SHA-256 + DINOv2 + SIFT affine deduplication pipeline (1,268 files excluded), cached frozen feature probing (92.8% fewer trainable parameters), paired bootstrap + exact McNemar evaluation on 1,075 shared photos (and the 843 zero-overlap subset), validation temperature scaling (ECE 5.03% → 0.84%), and 5-fold OOF label auditing that flags suspect samples for human review without mutating ground-truth folders.',
@@ -459,6 +530,7 @@
         badge: 'Global Open-Data Distribution',
         title: 'NomadAtlas',
         shortTitle: 'NomadAtlas',
+        plainShortDesc: 'Compare 184 cities by cost, weather, visas & time zones',
         pageUrl: './nomad-atlas.html',
         inlinePipeline: ['12 Open Datasets', 'process.mjs ETL', 'Isomorphic Calc + esbuild', '~610 Edge Pages'],
         subtitle: '12 Open Datasets · ~610 Pre-Rendered Pages · Isomorphic JS',
@@ -487,12 +559,38 @@
         },
         plainEnglish:
           'Helps remote workers compare 184 cities across 199 countries by monthly budget, weather, internet speed, time-zone overlap, and passport visa rules—with 8 instant calculators and zero server wait times.',
+        plainWorkflow: {
+          overview:
+            'Rather than making you wait on slow live servers, NomadAtlas blends 12 trusted public datasets ahead of time so every city comparison and travel calculator responds instantly.',
+          steps: [
+            {
+              title: 'Gather 12 trusted public datasets',
+              detail:
+                'The workflow collects open data on living costs, weather patterns, internet speeds, currency exchange rates, flight emissions, time zones, and passport visa rules.',
+            },
+            {
+              title: 'Clean, align & credit every source',
+              detail:
+                'Mismatched city names, units, and climate details are standardized across 184 cities and 199 passports, with transparent attribution for every indicator.',
+            },
+            {
+              title: 'Share the same math everywhere',
+              detail:
+                'Over 600 city and calculator pages are pre-built using the exact same formulas that power the interactive sliders, so numbers always stay consistent.',
+            },
+            {
+              title: 'Check quality & publish globally',
+              detail:
+                'Automated checks verify every link and page before release so you can compare budgets, weather, visas, and workday overlap instantly in your browser.',
+            },
+          ],
+        },
         summary:
           'Fuses 12 commercial-safe open datasets (World Bank, NASA POWER, GeoNames, M-Lab, ECB FX, Natural Earth) via a custom Node.js ETL and zero-framework Static Site Generator (~610 pages), sharing identical calculation modules between build time and the browser.',
         userExperience: [
-          'Spin and inspect a live solar-terminator canvas globe showing real-time daylight across 184 remote-work cities.',
+          'Spin and inspect a live day-and-night world globe showing real-time daylight across 184 remote-work cities.',
           'Filter and compare cities instantly by budget, climate, internet speed, time-zone overlap, and emissions without waiting on a database query.',
-          'Use 8 interactive tools—including the Schengen 90/180 rolling-window calculator, dual-passport visa logic, and DST team-overlap planner—right in the browser.',
+          'Use 8 interactive tools—including the Schengen 90/180 rolling-window calculator, dual-passport visa logic, and daylight-saving team-overlap planner—right in the browser.',
         ],
         keyChallenge:
           'Unifying 12 mismatched open-data sources while keeping ~610 pre-rendered pages consistent with live client-side calculators. Solved with a single Node.js ETL pipeline (process.mjs), shared isomorphic modules in src/shared/ used identically by both the SSG build and browser runtime, and automated link/canonical/JSON-LD QA checks.',
@@ -569,6 +667,7 @@
         badge: 'Multi-View Mobile Data Distribution',
         title: 'Deep Dungeon Floor Guide (FFXIV)',
         shortTitle: 'Deep Dungeon Guide',
+        plainShortDesc: 'Fast mobile-first reference for 500 FFXIV dungeon floors',
         pageUrl: './deep-dungeons.html',
         inlinePipeline: ['Python BeautifulSoup', 'Cheerio + Sanitizer', 'Sharp MD5 WebP', 'Svelte 5 PWA (500F)'],
         subtitle: 'Python Scraper · Cheerio/Sharp ETL · Svelte 5 PWA',
@@ -597,12 +696,38 @@
         },
         plainEnglish:
           'A showcase of proving multiple ways to display the same gathered dataset—especially on mobile. Built for Final Fantasy XIV’s 500 Deep Dungeon floors, it lets players switch between dungeon overviews, at-a-glance floor threat matrices, swipeable single-floor cards, and 10-floor sticky scroll views mid-run on a phone without digging through slow wiki pages.',
+        plainWorkflow: {
+          overview:
+            'Designed to show how clear presentation turns dense data into a fast mobile tool, the workflow converts cluttered wiki pages into a pocket guide you can glance at mid-run.',
+          steps: [
+            {
+              title: 'Collect all 500 dungeon floors',
+              detail:
+                'A resumable collector saves reference pages across all four Deep Dungeons (500 floors and 726 enemies) without repeating already-downloaded work.',
+            },
+            {
+              title: 'Turn messy tables into clear facts',
+              detail:
+                'Inconsistent wiki pages are cleaned into structured records—enemy health, sight or sound detection, immunities, and role difficulty—turning cryptic icons into readable threat badges.',
+            },
+            {
+              title: 'Remove duplicate art & shrink files',
+              detail:
+                'Repeated enemy images across floor sets are stored just once in a lightweight format so pages open quickly even on mobile data.',
+            },
+            {
+              title: 'Switch views cleanly on a phone',
+              detail:
+                'Players can toggle between dungeon overviews, floor threat grids, swipeable single-floor cards, or 10-floor scroll views—with a toggle that keeps the phone screen awake.',
+            },
+          ],
+        },
         summary:
           'Converts nested HTML archives from all 4 Deep Dungeons (PotD, HoH, EO, PT — 500 floors, 726 enemies, 50 bosses) via Python BeautifulSoup + Node Cheerio/Sharp MD5-deduplicated WebP pipelines, then showcases multiple mobile-first data presentation views in an offline-ready Svelte 5 PWA with instant search and Screen Wake Lock.',
         userExperience: [
           'Switch seamlessly between dungeon overviews, at-a-glance floor threat matrices, and detailed enemy cards showing sprites, aggro types, attacks, and 21 job ratings.',
-          'Built specifically for mid-run mobile ergonomics: swipeable single-floor view, 10-floor sticky scroll mode, instant search, and Screen Wake Lock so your screen stays awake.',
-          'Covers all 4 Deep Dungeons (500 floors, 726 enemies, 50 boss/floor sets) as a fast, offline-ready Svelte 5 PWA.',
+          'Built specifically for mid-run mobile ergonomics: swipeable single-floor view, 10-floor sticky scroll mode, instant search, and a keep-screen-awake option.',
+          'Covers all 4 Deep Dungeons (500 floors, 726 enemies, 50 boss/floor sets) as a fast, offline-ready mobile web app.',
         ],
         keyChallenge:
           'Turning dense, inconsistent wiki HTML and duplicate enemy sprites into a compact, readable mobile guide. Solved with a two-stage BeautifulSoup → Cheerio ETL pipeline, an allow-list HTML sanitizer converting inline icons into accessible threat badges, and MD5-deduplicated Sharp WebP compression (<=640px).',
@@ -676,6 +801,7 @@
         badge: 'Standalone 3D Game Category',
         title: 'UPSHOT — Only Up Third-Person Shooter',
         shortTitle: 'UPSHOT',
+        plainShortDesc: 'Browser-based 3D vertical climbing shooter (desktop)',
         pageUrl: './upshot.html',
         subtitle: 'Three.js / WebGL · Spatial-Hash Physics · 2-Bone IK & WebAudio',
         platformNote: 'UPSHOT is only for computer (desktop/laptop browsers) as of now—mobile and touch controls are not supported yet.',
@@ -699,6 +825,32 @@
         ],
         plainEnglish:
           'A high-stakes 3D third-person climbing shooter right inside your web browser: climb 1,020 meters straight up through 6 changing worlds while fighting drones, turrets, and gunships—with zero checkpoints if you fall.',
+        plainWorkflow: {
+          overview:
+            'Instead of downloading gigabytes of 3D art and audio files, UPSHOT generates its 1,020-meter vertical course, character motion, combat pacing, and soundtrack live inside a desktop browser.',
+          steps: [
+            {
+              title: 'Build six vertical worlds from code',
+              detail:
+                'The course constructs 1,020 meters of platforms across six biomes—testing spacing and overlaps automatically so every jump and shortcut stays fair.',
+            },
+            {
+              title: 'Run custom climbing & recoil physics',
+              detail:
+                'A fast physics grid powers moving conveyors, cracking ice, bounce pads, wind gusts, automatic ledge grabs, and a sniper rifle whose recoil boosts you mid-air.',
+            },
+            {
+              title: 'Animate movement & pace enemies',
+              detail:
+                'The pilot’s limbs adapt dynamically to running and aiming while an AI director paces drones, turrets, and gunships in view so fights stay exciting rather than unfair.',
+            },
+            {
+              title: 'Generate music live with no downloads',
+              detail:
+                'Seven distinct biome soundtracks are synthesized live in the browser alongside scalable graphics tiers and keyboard, mouse, or controller support.',
+            },
+          ],
+        },
         summary:
           'Engineered from scratch in Three.js with zero external 3D models or audio files. Combines a 16m spatial-hashed OBB physics engine, overlap-guarded procedural climb generation, a 30-joint articulated pilot rig with 2-bone IK, turn-taking enemy AI, and 7 live WebAudio scores.',
         userExperience: [
@@ -878,6 +1030,44 @@
         ],
       },
       {
+        id: 'multidisciplinary-communication',
+        group: 'leadership',
+        kicker: 'Communication & Customer Experience',
+        accent: 'ai',
+        title: 'Multidisciplinary Communication, Technical Writing & Client Experience',
+        summary:
+          'Translating complex technical and AI concepts into clear business value for clients, non-technical users, and cross-functional teams—through plain-English explanations, thorough implementation guides, stakeholder presentations, and relationship-first customer engagement.',
+        tags: [
+          'Multidisciplinary',
+          'Plain-English AI Translation',
+          'Technical-to-Everyday Clarity',
+          'Technical Communication (Written & Verbal)',
+          'Technical Documentation & Writing',
+          'Cross-Functional Presentations',
+          'Stakeholder Alignment',
+          'Customer Engagement & Service',
+        ],
+      },
+      {
+        id: 'product-business-strategy',
+        group: 'leadership',
+        kicker: 'Product, Business & Strategy',
+        accent: 'game',
+        title: 'Product Strategy, AI ROI & Technology Leadership',
+        summary:
+          'Balancing technical ambition with business outcomes—evaluating AI ROI and cost-benefit trade-offs, assessing risk, prioritizing user-centric roadmaps in Agile teams, weighing rapid prototyping against scalability, and leading rollout of emerging technologies.',
+        tags: [
+          'Business Acumen & Decision-Making',
+          'Cost-Benefit & AI ROI Evaluation',
+          'Risk Assessment',
+          'Agile Methodologies',
+          'Product Mindset & Prioritization',
+          'Roadmap Planning & Adoption Tracking',
+          'Rapid Prototyping & Scalability',
+          'Technology Leadership',
+        ],
+      },
+      {
         id: 'enterprise-ai-llm-compute',
         group: 'ai',
         kicker: 'Generative AI & Compute',
@@ -972,44 +1162,6 @@
           'Salesforce (CRM Integration)',
           'Confluence (AI Workflows)',
           'Jira',
-        ],
-      },
-      {
-        id: 'product-business-strategy',
-        group: 'leadership',
-        kicker: 'Product, Business & Strategy',
-        accent: 'game',
-        title: 'Product Strategy, AI ROI & Technology Leadership',
-        summary:
-          'Balancing technical ambition with business outcomes—evaluating AI ROI and cost-benefit trade-offs, assessing risk, prioritizing user-centric roadmaps in Agile teams, weighing rapid prototyping against scalability, and leading rollout of emerging technologies.',
-        tags: [
-          'Business Acumen & Decision-Making',
-          'Cost-Benefit & AI ROI Evaluation',
-          'Risk Assessment',
-          'Agile Methodologies',
-          'Product Mindset & Prioritization',
-          'Roadmap Planning & Adoption Tracking',
-          'Rapid Prototyping & Scalability',
-          'Technology Leadership',
-        ],
-      },
-      {
-        id: 'multidisciplinary-communication',
-        group: 'leadership',
-        kicker: 'Communication & Customer Experience',
-        accent: 'ai',
-        title: 'Multidisciplinary Communication, Technical Writing & Client Experience',
-        summary:
-          'Translating complex technical and AI concepts into clear business value for clients, non-technical users, and cross-functional teams—through plain-English explanations, thorough implementation guides, stakeholder presentations, and relationship-first customer engagement.',
-        tags: [
-          'Multidisciplinary',
-          'Plain-English AI Translation',
-          'Technical-to-Everyday Clarity',
-          'Technical Communication (Written & Verbal)',
-          'Technical Documentation & Writing',
-          'Cross-Functional Presentations',
-          'Stakeholder Alignment',
-          'Customer Engagement & Service',
         ],
       },
       {
