@@ -358,6 +358,16 @@
   }
 
   function renderCardActions(project, liveLabel = 'Open Site ↗') {
+    const extraHtml = (project.extraLinks || [])
+      .map(
+        (lnk) => `
+          <a class="btn-secondary" href="${escapeHtml(lnk.url)}" target="_blank" rel="noopener noreferrer">
+            ${escapeHtml(lnk.label)}
+          </a>
+        `
+      )
+      .join('');
+
     return `
       <div class="card-actions">
         <a class="btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
@@ -366,6 +376,7 @@
         <a class="btn-secondary" href="./architecture.html?project=${escapeHtml(project.id)}">
           Inspect Architecture →
         </a>
+        ${extraHtml}
         <a class="btn-secondary" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">
           GitHub ↗
         </a>
@@ -522,10 +533,8 @@
     root.innerHTML = `
       <div class="ai-asymmetric-layout">
         ${renderSpreadCard(bonk, false)}
-        <div class="ai-secondary-grid">
-          ${renderCompactCard(techpulse)}
-          ${renderCompactCard(aidogs)}
-        </div>
+        ${renderSpreadCard(aidogs, true, Visuals.renderDataBenchmark(aidogs))}
+        ${renderSpreadCard(techpulse, false)}
       </div>
     `;
   }
@@ -624,6 +633,15 @@
           <a class="btn-secondary" href="${escapeHtml(cat ? cat.pageUrl : './index.html')}">
             View in ${escapeHtml(cat ? cat.shortLabel : 'Domain')}
           </a>
+          ${(project.extraLinks || [])
+            .map(
+              (lnk) => `
+                <a class="btn-secondary" href="${escapeHtml(lnk.url)}" target="_blank" rel="noopener noreferrer">
+                  ${escapeHtml(lnk.label)}
+                </a>
+              `
+            )
+            .join('')}
           <a class="btn-secondary" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">
             GitHub Source ↗
           </a>
@@ -635,6 +653,7 @@
         <p class="plain-text">${escapeHtml(project.plainEnglish)}</p>
       </div>
       ${project.originNote ? `<p class="tech-footnote">${escapeHtml(project.originNote)}</p>` : ''}
+      ${Visuals.renderDataBenchmark(project)}
 
       <div>
         <div class="skill-group-name">Live Signal-Flow Architecture (Click any stage to inspect)</div>
@@ -1180,10 +1199,9 @@
               </nav>
               <div class="thoughts-toc-pulse">
                 <div class="skill-group-name" style="margin-bottom:0.45rem;">Current AI Radar</div>
-                <div class="toc-radar-row"><span>Using</span><strong>Neon &amp; Astra</strong></div>
-                <div class="toc-radar-row"><span>Past</span><strong>Opus 5.5 &amp; DeepSeek-V4.1-Flash-1017</strong></div>
+                <div class="toc-radar-row"><span>Current</span><strong>Neon &amp; Astra</strong></div>
+                <div class="toc-radar-row"><span>Recent Past</span><strong>Opus 5.5 &amp; DeepSeek-V4.1-Flash-1017</strong></div>
                 <div class="toc-radar-row"><span>Watching</span><strong>Opus 5.6</strong></div>
-                <div class="toc-radar-row"><span>Habit</span><strong>Daily AI News</strong></div>
               </div>
             </div>
           </aside>
@@ -1294,9 +1312,11 @@
     currentLightboxGallery.index = safeIdx;
     const img = images[safeIdx];
 
+    const fitClass = project.media && project.media.imageFit === 'contain' ? ' class="is-contain"' : '';
+
     lightboxTitle.textContent = `${project.title} — ${img.label}`;
     lightboxMediaWrap.innerHTML = `
-      <img src="${escapeHtml(img.src)}" alt="${escapeHtml(project.title + ' — ' + img.label)}" />
+      <img${fitClass} src="${escapeHtml(img.src)}" alt="${escapeHtml(project.title + ' — ' + img.label)}" />
       <div class="lightbox-gallery-bar">
         <button type="button" class="mini-btn" data-lb-gallery-step="-1" aria-label="Previous gallery image">← Prev</button>
         <div class="lightbox-gallery-pills" role="group" aria-label="Select screenshot">
@@ -1397,7 +1417,7 @@
         kind: p.code,
         title: `Architecture: ${p.title}`,
         sub: `${p.liveHost} · ${p.plainEnglish.slice(0, 68)}...`,
-        search: `${p.title} ${p.code} ${p.liveHost} ${p.skills.join(' ')} ${p.originNote || ''}`.toLowerCase(),
+        search: `${p.title} ${p.code} ${p.liveHost} ${p.skills.join(' ')} ${(p.skillGroups || []).flatMap((g) => g.items).join(' ')} ${p.originNote || ''}`.toLowerCase(),
         run: () => {
           if (currentPage === 'architecture') {
             activeLabProjectId = p.id;

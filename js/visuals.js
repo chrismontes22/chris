@@ -82,9 +82,11 @@
     const first = images[0];
     if (!first) return '';
     const totalLabel = String(images.length).padStart(2, '0');
+    const fitClass = project.media && project.media.imageFit === 'contain' ? ' is-contain' : '';
+    const thumbColsClass = images.length === 4 ? ' gallery-thumbs--4' : '';
 
     return `
-      <div class="gallery-stack" data-gallery-project="${escapeHtml(project.id)}" data-gallery-index="0">
+      <div class="gallery-stack${fitClass}" data-gallery-project="${escapeHtml(project.id)}" data-gallery-index="0">
         <div class="browser-frame">
           <div class="browser-chrome">
             <div class="browser-dots" aria-hidden="true">
@@ -138,7 +140,7 @@
             <span class="shot-zoom-badge">Expand ⤢</span>
           </button>
         </div>
-        <div class="gallery-thumbs" role="group" aria-label="${escapeHtml(project.title)} screenshots">
+        <div class="gallery-thumbs${thumbColsClass}" role="group" aria-label="${escapeHtml(project.title)} screenshots">
           ${images
             .map(
               (img, idx) => `
@@ -169,6 +171,10 @@
 
     if (media.type === 'video') {
       return renderVideoFrame(project, media);
+    }
+
+    if (media.type === 'gallery-and-video') {
+      return `${renderImageGallery(project)}${renderVideoFrame(project, media.video)}`;
     }
 
     if (media.type === 'gallery') {
@@ -268,9 +274,54 @@
     `;
   }
 
+  function renderDataBenchmark(project) {
+    const bench = project && project.dataBenchmark;
+    if (!bench) return '';
+
+    const pipelineHtml =
+      bench.pipeline && bench.pipeline.length
+        ? `
+          <div class="inline-pipeline inline-pipeline--ai" aria-label="${escapeHtml(project.title)} data pipeline">
+            ${bench.pipeline.map((step) => `<span>${escapeHtml(step)}</span>`).join('<span>→</span>')}
+          </div>
+        `
+        : '';
+
+    const headerHtml = (bench.columns || [])
+      .map((col) => `<th scope="col">${escapeHtml(col)}</th>`)
+      .join('');
+
+    const rowsHtml = (bench.rows || [])
+      .map(
+        (row) => `
+          <tr${row.highlight ? ' class="is-highlight"' : ''}>
+            ${(row.cells || []).map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}
+          </tr>
+        `
+      )
+      .join('');
+
+    return `
+      ${pipelineHtml}
+      <div class="data-benchmark-box">
+        <span class="plain-label">${escapeHtml(bench.kicker || 'Data Evaluation Benchmark')}</span>
+        <div class="data-benchmark-table-wrap">
+          <table class="data-benchmark-table">
+            <thead>
+              <tr>${headerHtml}</tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+        ${bench.footnote ? `<p class="data-benchmark-note">${escapeHtml(bench.footnote)}</p>` : ''}
+      </div>
+    `;
+  }
+
   window.Portfolio.Visuals = {
     renderPreviewStage,
     renderArchitectureFlow,
     renderBiomeStrip,
+    renderDataBenchmark,
   };
 })();
