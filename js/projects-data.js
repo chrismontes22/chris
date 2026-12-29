@@ -46,7 +46,7 @@
         shortLabel: 'AI Systems',
         title: 'Practical AI Apps & Smart Workflows',
         description:
-          'Interactive AI characters that remember your choices, an automated newsroom that writes clear tech briefings, and a dog breed photo app backed by audited accuracy.',
+          'Live AI conversations with 3D characters who remember you, a hands-free tech newsroom that runs completely on its own, and a dog breed photo app backed by audited accuracy.',
       },
       {
         id: 'data',
@@ -72,9 +72,9 @@
         code: 'SYS-01',
         category: 'ai',
         badge: 'Multi-Agent LLM Game',
-        title: 'Bonk Meadow (LLM Game)',
+        title: 'Bonk Meadow (AI Conversation Game)',
         shortTitle: 'Bonk Meadow',
-        plainShortDesc: 'Cozy 3D village with AI characters who remember you',
+        plainShortDesc: 'Cozy 3D village built on live AI conversations & memory',
         pageUrl: './bonk-meadow.html',
         subtitle: 'Cloudflare Workers AI · Gemma 4 26B · Three.js',
         liveUrl: 'https://aigame.montevilla.workers.dev/',
@@ -85,52 +85,52 @@
           clips: [
             {
               id: 'aigame-clip-1',
-              label: 'Clip 01 · Live 3D World & AI Dialogue',
+              label: 'Clip 01 · Live 3D World & AI Conversations',
               videoSrc: './assets/media/aigame1.mp4',
               posterSrc: './assets/media/aigame1-poster.jpg',
             },
             {
               id: 'aigame-clip-2',
-              label: 'Clip 02 · Multi-Character LLM Banter & Memory',
+              label: 'Clip 02 · Unscripted AI Conversations & Character Memory',
               videoSrc: './assets/media/aigame2.mp4',
               posterSrc: './assets/media/aigame2-poster.jpg',
             },
           ],
         },
         plainEnglish:
-          'A cozy 3D village game where three AI characters actually notice what you do, remember how you treated them, gossip to each other, and write a custom good or bad ending just for your playthrough.',
+          'A cozy 3D village game built around real, unscripted AI conversations. Instead of clicking through canned dialogue trees, you type freely to hold live AI conversations with three distinct characters who notice what you do, remember how you treated them, hold AI conversations with each other about your actions, and write a custom good or bad ending just for your playthrough.',
         plainWorkflow: {
           overview:
-            'Whenever you speak, give a gift, or play a prank, a four-step workflow keeps the villagers believable, safe, and quick to respond.',
+            'Every time you start an AI conversation, give a gift, or play a prank, a four-step workflow keeps each character believable, safe, and quick to reply in real time.',
           steps: [
             {
-              title: 'Notice who is nearby',
+              title: 'Notice who joins the conversation',
               detail:
-                'The game checks which villagers are close enough to see or hear what happened, and groups rapid actions together so the AI is not overloaded.',
+                'The game checks which villagers are close enough to hear your AI conversation or witness your action, and groups rapid actions together so the AI is not overloaded.',
             },
             {
               title: 'Screen for safety & separate roles',
               detail:
-                'A safety check filters out inappropriate input or attempts to break character, while each villager receives only their own personality and memories.',
+                'A safety check filters out inappropriate input or attempts to break character, while each villager receives only their own personality and memories before replying.',
             },
             {
-              title: 'Choose words, mood & memories',
+              title: 'Generate live AI conversation replies & memories',
               detail:
-                'Nearby villagers reply one by one—deciding what to say, which expression and animation to play, how their opinion of you shifts, and what to remember.',
+                'Nearby villagers respond one by one in real time—deciding what to say next in the AI conversation, which expression and animation to play, how their opinion of you shifts, and what to remember.',
             },
             {
               title: 'Bring the village to life',
               detail:
-                'Responses appear live as soon as each character finishes, idle villagers gossip later, and the background music adapts to how well the village likes you.',
+                'Each AI conversation line streams onto the screen as soon as a character finishes, idle villagers later spark their own AI conversations to gossip about you, and the background music adapts to how well the village likes you.',
             },
           ],
         },
         summary:
           'Powered by multi-agent LLM orchestration on Cloudflare Workers AI. Each villager runs inside an isolated persona prompt returning strict JSON schemas for spoken lines, facial emotions, 3D animations, clamped relationship points, and persistent memories—protected by 6 layers of prompt-injection guardrails.',
         userExperience: [
-          'Talk directly to three distinct 3D villagers who react in character with matching facial expressions, animations, and spoken dialogue bubbles.',
-          'Gifts, bonks, speech, and minigames are witnessed by nearby characters (within 11m–22m), who remember your actions and gossip to each other during idle banter.',
-          'Adaptive background music shifts harmony dynamically based on how well—or poorly—the village currently likes you, leading to a custom playthrough ending.',
+          'Hold free-form, unscripted AI conversations directly with three distinct 3D villagers—no pre-written dialogue menus—while each responds in character with matching facial expressions, animations, and speech bubbles.',
+          'Gifts, bonks, minigames, and your AI conversations are witnessed by nearby characters (within 11m–22m), who remember your actions and later hold AI conversations with each other to gossip about you.',
+          'Adaptive background music shifts harmony dynamically based on how well—or poorly—the village currently likes you, leading to a custom playthrough ending shaped by your conversations and choices.',
         ],
         keyChallenge:
           'Preventing cross-character voice bleed, prompt injection, and runaway serverless inference costs. Solved by isolating each villager’s system prompt, enforcing strict JSON schema bounds in normalizeReact() with optional Llama Guard 3 8B moderation, and batching client events (200ms/900ms) with spatial witness filtering.',
@@ -211,7 +211,7 @@
         badge: 'Autonomous Gemini Pipeline',
         title: 'TechPulse',
         shortTitle: 'TechPulse',
-        plainShortDesc: 'Automated tech newsroom with plain-English briefings',
+        plainShortDesc: 'Self-running tech news—gathered, organized & summarized by AI',
         pageUrl: './techpulse.html',
         subtitle: 'Google Gemini · Self-Healing CI/CD · Python ETL',
         liveUrl: 'https://automated-website.pages.dev/',
@@ -227,7 +227,7 @@
             },
             {
               src: './assets/previews/techpulse-2.png',
-              label: 'Gemini Briefing · AI Summary & Key Points',
+              label: 'AI Briefing · Plain-English Summary & Key Points',
               shortLabel: 'AI Briefing',
             },
             {
@@ -238,39 +238,39 @@
           ],
         },
         plainEnglish:
-          'A completely hands-off tech news website that wakes up every 12 hours, reads the latest tech and security articles, writes clean jargon-free summaries, sorts them into categories, and fixes itself automatically if an update ever fails.',
+          'A completely self-running tech news website that I never manually touch, edit, or update. Twice a day all by itself, it gathers fresh tech news from across 20 topics, removes duplicates and limits repeat outlets, uses AI to organize and filter stories into clean categories, uses AI again to write plain-English summaries, publishes the new pages on its own, and recovers automatically if an update ever fails.',
         plainWorkflow: {
           overview:
-            'Every 12 hours, a hands-off four-step newsroom gathers fresh tech stories, removes repeats, writes short plain-English briefings, and publishes updates on its own.',
+            'I do not touch or manually publish anything on this site. Every 12 hours, a four-step workflow runs entirely by itself—gathering tech news, using AI to organize it, using AI again to summarize it, and publishing updates automatically.',
           steps: [
             {
-              title: 'Gather a balanced mix of stories',
+              title: 'Gather tech news & filter repeats on its own',
               detail:
-                'Twice a day, the system scans 20 AI, market, hardware, and security topics while capping each publisher at one story per batch for variety.',
+                'Twice a day with zero manual input, the site scans 20 AI, market, hardware, and cybersecurity topics, caps each publisher at one story per batch for variety, reads the full article text, and automatically skips duplicates.',
             },
             {
-              title: 'Read full articles & filter repeats',
+              title: 'Use AI to organize & sort every story',
               detail:
-                'It pulls the complete article text and skips stories that match an already-published headline or link so readers never see duplicates.',
+                'A first AI step reviews each gathered article, drops off-topic noise automatically, and organizes relevant stories into four clean sections: AI, markets, hardware, and cybersecurity.',
             },
             {
-              title: 'Summarize clearly & sort topics',
+              title: 'Use AI again to write plain-English summaries',
               detail:
-                'An AI editor turns each story into a crisp, jargon-free briefing and files it into one of four categories—or drops off-topic noise automatically.',
+                'A second AI step reads each article and turns dense tech reporting into a short, jargon-free briefing with clear key points—so anyone can stay current in seconds.',
             },
             {
-              title: 'Publish & recover automatically',
+              title: 'Publish & fix itself with zero manual touch',
               detail:
-                'New briefings go live as fast-loading web pages, and if an update ever hits a snag, a backup watcher automatically retries two hours later.',
+                'Updated pages go live automatically as fast-loading static files without me lifting a finger—and if a run ever hits a network or API snag, a backup watcher automatically retries two hours later.',
             },
           ],
         },
         summary:
           'Two-stage Google Gemini pipeline (temperature=0) running via GitHub Actions. Fetches 20 NewsAPI topics, scrapes full bodies via Trafilatura, generates deterministic summaries and 4-category routing across 7,486 stories, and uses a retry-watcher workflow for delayed self-healing.',
         userExperience: [
-          'Browse thousands of deduplicated AI, market, hardware, and cybersecurity stories condensed into crisp, jargon-free briefings.',
-          'Filter effortlessly across 4 curated verticals with a balanced mix of sources (capped at 1 article per publisher per batch) and light/dark reading modes.',
-          'Fresh updates arrive automatically every 12 hours as lightweight web pages that load instantly without waiting on a slow database.',
+          'Read thousands of tech stories gathered, organized by AI, and summarized again by AI into crisp, jargon-free briefings—maintained completely hands-free with no manual editing.',
+          'Filter effortlessly across 4 AI-organized verticals (AI, markets, hardware, and cybersecurity) with balanced publisher variety (capped at 1 article per outlet per batch), duplicate removal, and light/dark reading modes.',
+          'Fresh updates arrive every 12 hours entirely on their own as lightweight static pages that load instantly—backed by automatic error recovery if an external source or API ever hiccups.',
         ],
         keyChallenge:
           'Keeping an unattended LLM newsroom reliable against API rate limits, flaky scrapes, and transient workflow failures. Solved with temperature=0 deterministic routing, 6-attempt exponential backoff with 5s RPM throttling, resumable state checkpoints, and a retry.flag + retry-watcher.yml workflow that automatically reschedules failed runs ~2 hours later.',
@@ -1323,7 +1323,7 @@
             'Just as important as building with AI is communicating it well. I take real pride in being comfortable and effective at explaining technical concepts to non-engineers—because when people can follow how a tool works, they actually trust the process. Too much AI conversation gets buried under buzzwords that feel like a dictionary of complexity to the everyday person, so stripping away unnecessary jargon is often what turns hesitation into confidence.',
           ],
           relatedProjectId: 'techpulse',
-          relatedLabel: 'See TechPulse — my automated 12-hour tech & AI newsroom →',
+          relatedLabel: 'See TechPulse — my untouched, self-running AI tech newsroom →',
           searchTags:
             'harness ai advance daily news communication trust process buzzwords non-engineers clarity',
         },
@@ -1432,7 +1432,7 @@
             },
           ],
           relatedProjectId: 'bonk-meadow',
-          relatedLabel: 'Inspect Bonk Meadow — edge inference & event batching for quota efficiency →',
+          relatedLabel: 'See Bonk Meadow — live AI conversations kept fast & cost-efficient at the edge →',
           searchTags:
             'economics cost speed latency routing lightweight flash gemini helium api self-hosting open source fine-tuning workflow pricing',
         },
