@@ -318,10 +318,21 @@
     `;
   }
 
+  function renderInlinePipeline(steps, cat = 'data', ariaLabel = 'Data pipeline') {
+    if (!steps || !steps.length) return '';
+    const mod = cat === 'ai' ? ' inline-pipeline--ai' : '';
+    return `
+      <div class="inline-pipeline${mod}" aria-label="${escapeHtml(ariaLabel)}">
+        ${steps.map((s) => `<span>${escapeHtml(s)}</span>`).join('<span>→</span>')}
+      </div>
+    `;
+  }
+
   window.Portfolio.Visuals = {
     renderPreviewStage,
     renderArchitectureFlow,
     renderBiomeStrip,
     renderDataBenchmark,
+    renderInlinePipeline,
   };
 })();

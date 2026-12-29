@@ -82,17 +82,26 @@
         </div>
       </div>
       <div class="topbar-nav-wrap">
-        <nav class="nav-links" aria-label="Primary pages">
+        <nav class="nav-links" aria-label="Primary navigation">
           <a href="./index.html" class="nav-link">Home</a>
+          <button type="button" class="nav-link nav-dropdown-trigger" data-nav-menu="ai" aria-expanded="false" aria-haspopup="true">
+            <span>AI Systems</span>
+            <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+          <button type="button" class="nav-link nav-dropdown-trigger" data-nav-menu="data" aria-expanded="false" aria-haspopup="true">
+            <span>Data Distribution</span>
+            <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+          <button type="button" class="nav-link nav-dropdown-trigger" data-nav-menu="gamedev" aria-expanded="false" aria-haspopup="true">
+            <span>3D Engine</span>
+            <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
           <a href="./ai-thoughts.html" class="nav-link">Thoughts on AI</a>
-          <a href="./ai-projects.html" class="nav-link">AI Systems</a>
-          <a href="./data-distribution.html" class="nav-link">Data Distribution</a>
-          <a href="./game-engine.html" class="nav-link">3D Engine</a>
-          <a href="./architecture.html" class="nav-link">Architecture</a>
           <a href="./skills.html" class="nav-link is-active" aria-current="page">Skills</a>
         </nav>
       </div>
     </div>
+    <div id="nav-submenu" class="nav-submenu" role="region" aria-label="Project submenu" aria-hidden="true"></div>
   </header>
 
   <main>
@@ -131,7 +140,7 @@
             <h2 class="section-title">In-Demand Skills, <span class="serif-italic">Verified in Production</span></h2>
           </div>
           <p class="section-desc">
-            Click any skill tag to see which deployed projects prove it, then click a project pill to open its deep dive in the Architecture Lab.
+            Click any skill tag to see which deployed projects prove it, then click a project pill to jump straight to that project’s page and architecture.
           </p>
         </div>
 
@@ -182,7 +191,7 @@
 
     <section class="page-turn-band">
       <div class="container page-turn-nav">
-        <a href="./architecture.html" class="btn-secondary">← Previous: Architecture Lab</a>
+        <a href="./upshot.html" class="btn-secondary">← Previous: UPSHOT (3D Engine)</a>
         <a href="./index.html" class="btn-primary">Back to Overview →</a>
       </div>
     </section>

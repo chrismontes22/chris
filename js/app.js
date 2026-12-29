@@ -19,7 +19,6 @@
   const cmdOpenBtn = document.getElementById('cmd-open-btn');
   const toastEl = document.getElementById('toast');
 
-  let activeLabProjectId = DATA.projects[0].id;
   let activeSkillFilter = null;
   let activeOtherSkillGroup = 'all';
   let activeEvolutionStageId =
@@ -49,6 +48,16 @@
     toastTimer = window.setTimeout(() => {
       toastEl.classList.remove('is-visible');
     }, 2600);
+  }
+
+  function getProjectById(id) {
+    return DATA.projects.find((p) => p.id === id) || DATA.projects[0];
+  }
+
+  function getProjectUrl(projectOrId, hash = '') {
+    const project = typeof projectOrId === 'string' ? getProjectById(projectOrId) : projectOrId;
+    const base = (project && project.pageUrl) || './index.html';
+    return hash ? `${base}${hash}` : base;
   }
 
   function copyEmail() {
@@ -155,20 +164,20 @@
       const items = [
         {
           project: DATA.projects.find((p) => p.id === 'bonk-meadow'),
-          href: './ai-projects.html',
+          href: getProjectUrl('bonk-meadow'),
           videoSrc: './assets/media/aigame1.mp4',
           posterSrc: './assets/media/aigame1-poster.jpg',
           isWide: false,
         },
         {
           project: DATA.projects.find((p) => p.id === 'nomad-atlas'),
-          href: './data-distribution.html',
+          href: getProjectUrl('nomad-atlas'),
           staticSrc: './assets/previews/nomadatlas-1.png',
           isWide: false,
         },
         {
           project: DATA.projects.find((p) => p.id === 'upshot'),
-          href: './game-engine.html',
+          href: getProjectUrl('upshot'),
           videoSrc: './assets/media/onlyuptps.mp4',
           posterSrc: './assets/media/onlyuptps-poster.jpg',
           isWide: true,
@@ -224,6 +233,7 @@
       gatewaysEl.innerHTML = DATA.categories
         .map((cat) => {
           const catProjects = DATA.projects.filter((p) => p.category === cat.id);
+          const first = catProjects[0];
           return `
             <article class="gateway-card reveal" data-cat="${escapeHtml(cat.id)}">
               <div class="gateway-body">
@@ -232,21 +242,31 @@
                   <h3 class="card-title">${escapeHtml(cat.title)}</h3>
                 </div>
                 <p class="card-summary">${escapeHtml(cat.description)}</p>
-                <ul class="gateway-list">
+                <div class="gateway-list" role="list">
                   ${catProjects
                     .map(
                       (p) => `
-                        <li>
-                          <span>${escapeHtml(p.title)}</span>
-                          <span class="host">${escapeHtml(p.code)}</span>
-                        </li>
+                        <a href="${escapeHtml(getProjectUrl(p))}" class="gateway-project-link" role="listitem">
+                          <span class="gateway-project-copy">
+                            <span class="gateway-project-name">${escapeHtml(p.shortTitle || p.title)}</span>
+                            <span class="gateway-project-badge">${escapeHtml(p.badge)}</span>
+                          </span>
+                          <span class="gateway-project-meta">
+                            <span class="host">${escapeHtml(p.code)}</span>
+                            <span class="gateway-project-arrow" aria-hidden="true">→</span>
+                          </span>
+                        </a>
                       `
                     )
                     .join('')}
-                </ul>
+                </div>
                 <div class="gateway-footer">
-                  <a href="${escapeHtml(cat.pageUrl)}" class="btn-primary">Open ${escapeHtml(cat.shortLabel)} →</a>
-                  <span class="card-subtitle">${catProjects.length} Live ${catProjects.length === 1 ? 'System' : 'Systems'}</span>
+                  ${
+                    first
+                      ? `<a href="${escapeHtml(getProjectUrl(first))}" class="btn-primary">Start with ${escapeHtml(first.shortTitle || first.title)} →</a>`
+                      : ''
+                  }
+                  <span class="card-subtitle">${catProjects.length} Dedicated ${catProjects.length === 1 ? 'Page' : 'Pages'}</span>
                 </div>
               </div>
             </article>
@@ -373,7 +393,7 @@
         <a class="btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
           ${escapeHtml(liveLabel)}
         </a>
-        <a class="btn-secondary" href="./architecture.html?project=${escapeHtml(project.id)}">
+        <a class="btn-secondary" href="${escapeHtml(getProjectUrl(project, '#architecture'))}">
           Inspect Architecture →
         </a>
         ${extraHtml}
@@ -522,158 +542,241 @@
     `;
   }
 
-  /* ══ PAGE 2: AI SYSTEMS ══ */
-  function renderAiPage() {
-    const root = document.getElementById('ai-projects-root');
-    if (!root) return;
-    const bonk = DATA.projects.find((p) => p.id === 'bonk-meadow');
-    const techpulse = DATA.projects.find((p) => p.id === 'techpulse');
-    const aidogs = DATA.projects.find((p) => p.id === 'ai-dogs');
-
-    root.innerHTML = `
-      <div class="ai-asymmetric-layout">
-        ${renderSpreadCard(bonk, false)}
-        ${renderSpreadCard(aidogs, true, Visuals.renderDataBenchmark(aidogs))}
-        ${renderSpreadCard(techpulse, false)}
-      </div>
-    `;
+  /* ══ DEDICATED SINGLE-PROJECT PAGE RENDERER ══ */
+  function renderProjectExtraVisuals(project) {
+    const parts = [];
+    if (project.dataBenchmark) {
+      parts.push(Visuals.renderDataBenchmark(project));
+    }
+    if (project.inlinePipeline) {
+      parts.push(Visuals.renderInlinePipeline(project.inlinePipeline, project.category, `${project.title} pipeline`));
+    }
+    if (project.biomes) {
+      parts.push(Visuals.renderBiomeStrip(project.biomes));
+    }
+    return parts.join('');
   }
 
-  /* ══ PAGE 3: DATA DISTRIBUTION ══ */
-  function renderDataPage() {
-    const root = document.getElementById('data-projects-root');
+  function renderProjectPage() {
+    const root = document.getElementById('project-page-root');
     if (!root) return;
-    const nomad = DATA.projects.find((p) => p.id === 'nomad-atlas');
-    const dd = DATA.projects.find((p) => p.id === 'deep-dungeons');
 
-    const nomadPipeline = `
-      <div class="inline-pipeline" aria-label="NomadAtlas ETL pipeline">
-        <span>12 Open Datasets</span><span>→</span>
-        <span>process.mjs ETL</span><span>→</span>
-        <span>Isomorphic Calc + esbuild</span><span>→</span>
-        <span>~610 Edge Pages</span>
-      </div>
-    `;
-    const ddPipeline = `
-      <div class="inline-pipeline" aria-label="Deep Dungeons ETL pipeline">
-        <span>Python BeautifulSoup</span><span>→</span>
-        <span>Cheerio + Sanitizer</span><span>→</span>
-        <span>Sharp MD5 WebP</span><span>→</span>
-        <span>Svelte 5 PWA (500F)</span>
-      </div>
-    `;
+    const projectId = document.body.dataset.projectId;
+    const project = getProjectById(projectId);
+    const cat = DATA.categories.find((c) => c.id === project.category);
+    const siblings = DATA.projects.filter((p) => p.category === project.category);
+    const projectIdx = DATA.projects.findIndex((p) => p.id === project.id);
 
-    root.innerHTML = `
-      <div class="data-spreads-stack">
-        ${renderSpreadCard(nomad, false, nomadPipeline)}
-        ${renderSpreadCard(dd, true, ddPipeline)}
-      </div>
-    `;
-  }
+    const prevLink =
+      projectIdx > 0
+        ? {
+            label: `← Previous: ${DATA.projects[projectIdx - 1].shortTitle || DATA.projects[projectIdx - 1].title}`,
+            url: getProjectUrl(DATA.projects[projectIdx - 1]),
+          }
+        : { label: '← Previous: Thoughts on AI', url: './ai-thoughts.html' };
 
-  /* ══ PAGE 4: 3D GAME ENGINE ══ */
-  function renderGamePage() {
-    const root = document.getElementById('game-projects-root');
-    if (!root) return;
-    const upshot = DATA.projects.find((p) => p.id === 'upshot');
-    root.innerHTML = renderSpreadCard(upshot, false, Visuals.renderBiomeStrip(upshot.biomes));
-  }
+    const nextLink =
+      projectIdx < DATA.projects.length - 1
+        ? {
+            label: `Next: ${DATA.projects[projectIdx + 1].shortTitle || DATA.projects[projectIdx + 1].title} →`,
+            url: getProjectUrl(DATA.projects[projectIdx + 1]),
+          }
+        : { label: 'Next: Skills & Capabilities →', url: './skills.html' };
 
-  /* ══ PAGE 5: ARCHITECTURE LAB & CAPABILITY MATRIX ══ */
-  function renderArchPills() {
-    const archPillsEl = document.getElementById('arch-pills');
-    if (!archPillsEl) return;
-    archPillsEl.innerHTML = DATA.projects
+    const extraLinksHtml = (project.extraLinks || [])
       .map(
-        (p) => `
-          <button
-            type="button"
-            class="arch-sys-pill${p.id === activeLabProjectId ? ' is-selected' : ''}"
-            data-lab-project="${escapeHtml(p.id)}"
-            aria-pressed="${p.id === activeLabProjectId ? 'true' : 'false'}"
-          >
-            <span>${escapeHtml(p.code)}</span>
-            <span>${escapeHtml(p.title.replace(' (LLM Game)', '').replace(' — Sniff & Tell', '').replace(' (FFXIV)', '').replace(' — Only Up Third-Person Shooter', ''))}</span>
-          </button>
+        (lnk) => `
+          <a class="btn-secondary" href="${escapeHtml(lnk.url)}" target="_blank" rel="noopener noreferrer">
+            ${escapeHtml(lnk.label)}
+          </a>
         `
       )
       .join('');
-  }
 
-  function renderArchLabBody() {
-    const archLabBodyEl = document.getElementById('arch-lab-body');
-    if (!archLabBodyEl) return;
-    const project = DATA.projects.find((p) => p.id === activeLabProjectId) || DATA.projects[0];
-    const cat = DATA.categories.find((c) => c.id === project.category);
-    const highlightsHtml = project.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('');
-    const skillGroupsHtml = project.skillGroups
+    const siblingBarHtml =
+      siblings.length > 1
+        ? `
+          <nav class="project-sibling-bar" aria-label="${escapeHtml(cat ? cat.shortLabel : 'Domain')} projects">
+            <span class="project-sibling-label">In ${escapeHtml(cat ? cat.shortLabel : 'this domain')}:</span>
+            ${siblings
+              .map(
+                (sib) => `
+                  <a
+                    href="${escapeHtml(getProjectUrl(sib))}"
+                    class="project-sibling-pill${sib.id === project.id ? ' is-current' : ''}"
+                    ${sib.id === project.id ? 'aria-current="page"' : ''}
+                  >
+                    <span>${escapeHtml(sib.code)}</span>
+                    <span>${escapeHtml(sib.shortTitle || sib.title)}</span>
+                  </a>
+                `
+              )
+              .join('')}
+          </nav>
+        `
+        : '';
+
+    const uxItems = (project.userExperience || [])
+      .map((item) => `<li>${escapeHtml(item)}</li>`)
+      .join('');
+
+    const highlightItems = (project.highlights || [])
+      .map((h) => {
+        const colonIdx = h.indexOf(':');
+        if (colonIdx > 0 && colonIdx < 56) {
+          const lead = h.slice(0, colonIdx + 1);
+          const rest = h.slice(colonIdx + 1).trim();
+          return `<li><strong>${escapeHtml(lead)}</strong> ${escapeHtml(rest)}</li>`;
+        }
+        return `<li>${escapeHtml(h)}</li>`;
+      })
+      .join('');
+
+    const capSkillsSet = new Set((DATA.capabilityRows || []).flatMap((r) => r.skills));
+    const skillGroupsHtml = (project.skillGroups || [])
       .map(
         (grp) => `
           <div class="skill-group-card">
             <div class="skill-group-name">${escapeHtml(grp.group)}</div>
             <div class="skill-chips">
-              ${grp.items.map((item) => `<span class="skill-chip">${escapeHtml(item)}</span>`).join('')}
+              ${grp.items
+                .map((item) =>
+                  capSkillsSet.has(item)
+                    ? `<a class="skill-chip skill-chip--link" href="./skills.html?skill=${encodeURIComponent(item)}#capabilities">${escapeHtml(item)}</a>`
+                    : `<span class="skill-chip">${escapeHtml(item)}</span>`
+                )
+                .join('')}
             </div>
           </div>
         `
       )
       .join('');
 
-    archLabBodyEl.innerHTML = `
-      <div class="arch-lab-top">
-        <div>
-          <span class="sys-pill" data-cat="${escapeHtml(project.category)}">${escapeHtml(project.code)} · ${escapeHtml(project.badge)}</span>
-          <h3 class="card-title" style="margin-top: 0.5rem;">${escapeHtml(project.title)}</h3>
-          <div class="card-subtitle">${escapeHtml(project.subtitle)}</div>
-        </div>
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-          <a class="btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
-            Open Site ↗
-          </a>
-          <a class="btn-secondary" href="${escapeHtml(cat ? cat.pageUrl : './index.html')}">
-            View in ${escapeHtml(cat ? cat.shortLabel : 'Domain')}
-          </a>
-          ${(project.extraLinks || [])
-            .map(
-              (lnk) => `
-                <a class="btn-secondary" href="${escapeHtml(lnk.url)}" target="_blank" rel="noopener noreferrer">
-                  ${escapeHtml(lnk.label)}
-                </a>
-              `
-            )
-            .join('')}
-          <a class="btn-secondary" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">
-            GitHub Source ↗
-          </a>
-        </div>
-      </div>
+    const headerMod = project.category === 'gamedev' ? 'gamedev' : project.category;
 
-      <div class="plain-english-box">
-        <span class="plain-label">Simple Summary</span>
-        <p class="plain-text">${escapeHtml(project.plainEnglish)}</p>
-      </div>
-      ${project.originNote ? `<p class="tech-footnote">${escapeHtml(project.originNote)}</p>` : ''}
-      ${Visuals.renderDataBenchmark(project)}
+    root.innerHTML = `
+      <section class="page-header page-header--${escapeHtml(headerMod)}">
+        <div class="container">
+          <div class="breadcrumb-row">
+            <a href="./index.html">Home</a>
+            <span>/</span>
+            <span>${escapeHtml(cat ? cat.shortLabel : project.category)}</span>
+            <span>/</span>
+            <span>${escapeHtml(project.shortTitle || project.title)}</span>
+          </div>
 
-      <div>
-        <div class="skill-group-name">Live Signal-Flow Architecture (Click any stage to inspect)</div>
-        ${Visuals.renderArchitectureFlow(project)}
-      </div>
+          <div class="project-hero-top">
+            <span class="sys-pill" data-cat="${escapeHtml(project.category)}">${escapeHtml(project.code)} · ${escapeHtml(project.badge)}</span>
+            <span class="live-dot-badge">${escapeHtml(project.liveHost)}</span>
+          </div>
 
-      <div class="arch-two-col">
-        <div>
-          <div class="skill-group-name">Technical Architecture &amp; Engineering Highlights</div>
-          <ul class="highlights-list">${highlightsHtml}</ul>
+          <h1 class="page-title">${escapeHtml(project.title)}</h1>
+          <p class="project-hero-subtitle">${escapeHtml(project.subtitle)}</p>
+
+          <div class="project-hero-actions">
+            <a class="btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
+              Open Live Site ↗
+            </a>
+            ${extraLinksHtml}
+            <a class="btn-secondary" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">
+              GitHub Source ↗
+            </a>
+            <a class="btn-secondary" href="#architecture">
+              Architecture &amp; Stack ↓
+            </a>
+          </div>
+
+          ${renderPlatformNote(project)}
+          ${renderCardMetrics(project)}
+          ${siblingBarHtml}
         </div>
-        <div>
-          <div class="skill-group-name">In-Demand Skills &amp; Stack</div>
-          <div class="skill-groups-stack">${skillGroupsHtml}</div>
+      </section>
+
+      <section class="section-band section-band--rose">
+        <div class="container">
+          <article class="project-card is-spread reveal" data-project-id="${escapeHtml(project.id)}" data-category="${escapeHtml(project.category)}">
+            <div class="preview-stage" data-cat="${escapeHtml(project.category)}">
+              <div class="preview-stage-sticky">
+                ${Visuals.renderPreviewStage(project)}
+              </div>
+            </div>
+            <div class="card-content">
+              <div class="plain-english-box">
+                <span class="plain-label">In Plain English</span>
+                <p class="plain-text">${escapeHtml(project.plainEnglish)}</p>
+              </div>
+              ${
+                uxItems
+                  ? `
+                    <div class="detail-block">
+                      <span class="plain-label">What You Experience</span>
+                      <ul class="detail-list">${uxItems}</ul>
+                    </div>
+                  `
+                  : ''
+              }
+              ${renderProjectExtraVisuals(project)}
+              ${
+                project.keyChallenge
+                  ? `
+                    <div class="challenge-box">
+                      <span class="plain-label">Key Challenge &amp; Solution</span>
+                      <p>${escapeHtml(project.keyChallenge)}</p>
+                    </div>
+                  `
+                  : ''
+              }
+              ${project.originNote ? `<p class="tech-footnote">${escapeHtml(project.originNote)}</p>` : ''}
+            </div>
+          </article>
         </div>
-      </div>
+      </section>
+
+      <section id="architecture" class="section-band section-band--mauve">
+        <div class="container">
+          <div class="section-header reveal">
+            <div>
+              <div class="section-kicker">UNDER THE HOOD · ${escapeHtml(project.code)}</div>
+              <h2 class="section-title">Architecture &amp; <span class="serif-italic">Engineering Stack</span></h2>
+            </div>
+            <p class="section-desc">${escapeHtml(project.summary)}</p>
+          </div>
+
+          <div class="arch-lab-card reveal">
+            <div class="arch-lab-body">
+              <div>
+                <div class="skill-group-name">Live Signal-Flow Architecture (Click any stage to inspect)</div>
+                ${Visuals.renderArchitectureFlow(project)}
+              </div>
+
+              <div class="arch-two-col">
+                <div>
+                  <div class="skill-group-name">Engineering Highlights (${(project.highlights || []).length})</div>
+                  <ul class="detail-list detail-list--tech">${highlightItems}</ul>
+                </div>
+                <div>
+                  <div class="skill-group-name">In-Demand Skills &amp; Stack</div>
+                  <div class="skill-groups-stack">${skillGroupsHtml}</div>
+                  <div style="margin-top: 0.9rem;">
+                    <a href="./skills.html#capabilities" class="btn-secondary">Browse Full Skills Matrix →</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page-turn-band">
+        <div class="container page-turn-nav">
+          <a href="${escapeHtml(prevLink.url)}" class="btn-secondary">${escapeHtml(prevLink.label)}</a>
+          <a href="${escapeHtml(nextLink.url)}" class="btn-primary">${escapeHtml(nextLink.label)}</a>
+        </div>
+      </section>
     `;
 
-    const nodes = archLabBodyEl.querySelectorAll('[data-arch-idx]');
-    const detailPanel = archLabBodyEl.querySelector('#arch-detail-panel');
+    const nodes = root.querySelectorAll('[data-arch-idx]');
+    const detailPanel = root.querySelector('#arch-detail-panel');
     nodes.forEach((btn) => {
       btn.addEventListener('click', () => {
         const node = project.architectureNodes[Number(btn.dataset.archIdx)];
@@ -687,6 +790,15 @@
         detailPanel.innerHTML = `<strong>${escapeHtml(node.title)} (${escapeHtml(node.tech)}):</strong> <span>${escapeHtml(node.detail)}</span>`;
       });
     });
+
+    if (window.location.hash) {
+      const targetEl = document.getElementById(window.location.hash.slice(1));
+      if (targetEl) {
+        window.setTimeout(() => {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+      }
+    }
   }
 
   function renderCapabilityMatrix() {
@@ -859,16 +971,6 @@
       : '';
 
     gridEl.innerHTML = `${languagesCard}${interestsCard}`;
-  }
-
-  function renderArchitecturePage() {
-    const params = new URLSearchParams(window.location.search);
-    const requested = params.get('project');
-    if (requested && DATA.projects.some((p) => p.id === requested)) {
-      activeLabProjectId = requested;
-    }
-    renderArchPills();
-    renderArchLabBody();
   }
 
   function renderSkillsPage() {
@@ -1233,7 +1335,7 @@
                       topic.relatedProjectId
                         ? `
                           <div class="thought-related-wrap">
-                            <a href="./architecture.html?project=${escapeHtml(topic.relatedProjectId)}" class="thought-related-link">
+                            <a href="${escapeHtml(getProjectUrl(topic.relatedProjectId, '#architecture'))}" class="thought-related-link">
                               ${escapeHtml(topic.relatedLabel)}
                             </a>
                           </div>
@@ -1415,25 +1517,18 @@
     DATA.projects.forEach((p) => {
       items.push({
         kind: p.code,
-        title: `Architecture: ${p.title}`,
-        sub: `${p.liveHost} · ${p.plainEnglish.slice(0, 68)}...`,
-        search: `${p.title} ${p.code} ${p.liveHost} ${p.skills.join(' ')} ${(p.skillGroups || []).flatMap((g) => g.items).join(' ')} ${p.originNote || ''}`.toLowerCase(),
+        title: p.title,
+        sub: `${p.badge} · ${p.liveHost}`,
+        search: `${p.title} ${p.shortTitle || ''} ${p.code} ${p.badge} ${p.liveHost} ${p.skills.join(' ')} ${(p.skillGroups || []).flatMap((g) => g.items).join(' ')} ${p.originNote || ''}`.toLowerCase(),
         run: () => {
-          if (currentPage === 'architecture') {
-            activeLabProjectId = p.id;
-            renderArchPills();
-            renderArchLabBody();
-            document.getElementById('architecture-lab')?.scrollIntoView({ behavior: 'smooth' });
-          } else {
-            window.location.href = `./architecture.html?project=${encodeURIComponent(p.id)}`;
-          }
+          window.location.href = getProjectUrl(p);
         },
       });
       items.push({
         kind: 'Site ↗',
-        title: `Open Site: ${p.title}`,
+        title: `Open Live Site: ${p.shortTitle || p.title}`,
         sub: p.liveUrl,
-        search: `open site live ${p.title} ${p.liveUrl}`.toLowerCase(),
+        search: `open site live ${p.title} ${p.shortTitle || ''} ${p.liveUrl}`.toLowerCase(),
         run: () => window.open(p.liveUrl, '_blank', 'noopener,noreferrer'),
       });
     });
@@ -1691,14 +1786,7 @@
 
       const labPill = e.target.closest('[data-lab-project]');
       if (labPill) {
-        if (currentPage === 'architecture') {
-          activeLabProjectId = labPill.dataset.labProject;
-          renderArchPills();
-          renderArchLabBody();
-          document.getElementById('architecture-lab')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else {
-          window.location.href = `./architecture.html?project=${encodeURIComponent(labPill.dataset.labProject)}`;
-        }
+        window.location.href = getProjectUrl(labPill.dataset.labProject, '#architecture');
         return;
       }
 
@@ -1930,16 +2018,183 @@
     }
   }
 
+  function setupProjectSubmenus() {
+    const panel = document.getElementById('nav-submenu');
+    const triggers = Array.from(document.querySelectorAll('[data-nav-menu]'));
+    const topbar = document.querySelector('.topbar');
+    if (!panel || !triggers.length || !topbar) return;
+
+    const activeProjectId = currentPage === 'project' ? document.body.dataset.projectId : null;
+    const activeProject = activeProjectId ? getProjectById(activeProjectId) : null;
+    if (activeProject) {
+      triggers.forEach((btn) => {
+        if (btn.dataset.navMenu === activeProject.category) {
+          btn.classList.add('is-active');
+        }
+      });
+    }
+
+    let openMenuCat = null;
+    let activeTrigger = null;
+    let closeTimer = null;
+
+    function clearCloseTimer() {
+      if (closeTimer !== null) {
+        window.clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+    }
+
+    function positionSubmenu(triggerEl) {
+      if (window.innerWidth <= 1120 || !triggerEl) {
+        panel.style.left = '';
+        return;
+      }
+      const rect = triggerEl.getBoundingClientRect();
+      const panelWidth = Math.min(370, window.innerWidth - 32);
+      const clampedLeft = Math.max(16, Math.min(rect.left, window.innerWidth - panelWidth - 16));
+      panel.style.left = `${Math.round(clampedLeft)}px`;
+    }
+
+    function closeSubmenu() {
+      clearCloseTimer();
+      openMenuCat = null;
+      activeTrigger = null;
+      panel.classList.remove('is-open');
+      panel.setAttribute('aria-hidden', 'true');
+      triggers.forEach((btn) => btn.setAttribute('aria-expanded', 'false'));
+    }
+
+    function openSubmenu(catId, triggerEl) {
+      clearCloseTimer();
+      const cat = DATA.categories.find((c) => c.id === catId);
+      const projects = DATA.projects.filter((p) => p.category === catId);
+      if (!cat || !projects.length) return;
+
+      openMenuCat = catId;
+      activeTrigger = triggerEl;
+
+      triggers.forEach((btn) => {
+        btn.setAttribute('aria-expanded', btn === triggerEl ? 'true' : 'false');
+      });
+
+      panel.dataset.cat = catId;
+      panel.innerHTML = `
+        <div class="nav-submenu-head">
+          <div>
+            <div class="nav-submenu-kicker">${escapeHtml(cat.kicker)}</div>
+            <div class="nav-submenu-title">${escapeHtml(cat.shortLabel)}</div>
+          </div>
+          <span class="nav-submenu-count">${projects.length} ${projects.length === 1 ? 'Page' : 'Pages'}</span>
+        </div>
+        <div class="nav-submenu-list">
+          ${projects
+            .map((p) => {
+              const isCur = p.id === activeProjectId;
+              return `
+                <a
+                  href="${escapeHtml(getProjectUrl(p))}"
+                  class="nav-submenu-item${isCur ? ' is-current' : ''}"
+                  ${isCur ? 'aria-current="page"' : ''}
+                >
+                  <span class="sys-pill" data-cat="${escapeHtml(p.category)}">${escapeHtml(p.code)}</span>
+                  <span class="nav-submenu-item-text">
+                    <span class="nav-submenu-item-title">${escapeHtml(p.shortTitle || p.title)}</span>
+                    <span class="nav-submenu-item-sub">${escapeHtml(p.badge)}</span>
+                  </span>
+                  <span class="nav-submenu-item-end">${isCur ? 'Current' : '→'}</span>
+                </a>
+              `;
+            })
+            .join('')}
+        </div>
+      `;
+
+      positionSubmenu(triggerEl);
+      panel.classList.add('is-open');
+      panel.setAttribute('aria-hidden', 'false');
+    }
+
+    function scheduleClose() {
+      clearCloseTimer();
+      closeTimer = window.setTimeout(closeSubmenu, 180);
+    }
+
+    const canHover = () =>
+      window.innerWidth > 1120 && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    triggers.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const catId = btn.dataset.navMenu;
+        if (openMenuCat === catId) closeSubmenu();
+        else openSubmenu(catId, btn);
+      });
+
+      btn.addEventListener('mouseenter', () => {
+        if (!canHover()) return;
+        openSubmenu(btn.dataset.navMenu, btn);
+      });
+
+      btn.addEventListener('mouseleave', () => {
+        if (!canHover()) return;
+        scheduleClose();
+      });
+
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (openMenuCat !== btn.dataset.navMenu) {
+            openSubmenu(btn.dataset.navMenu, btn);
+          }
+          const firstLink = panel.querySelector('.nav-submenu-item');
+          if (firstLink) firstLink.focus();
+        }
+      });
+    });
+
+    panel.addEventListener('mouseenter', () => {
+      if (!canHover()) return;
+      clearCloseTimer();
+    });
+
+    panel.addEventListener('mouseleave', () => {
+      if (!canHover()) return;
+      scheduleClose();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!openMenuCat) return;
+      if (!topbar.contains(e.target)) closeSubmenu();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && openMenuCat) {
+        const triggerToFocus = activeTrigger;
+        closeSubmenu();
+        if (triggerToFocus) triggerToFocus.focus();
+      }
+    });
+
+    window.addEventListener(
+      'resize',
+      () => {
+        if (!openMenuCat) return;
+        if (window.innerWidth <= 1120) panel.style.left = '';
+        else positionSubmenu(activeTrigger);
+      },
+      { passive: true }
+    );
+  }
+
   /* ══ INIT PER PAGE ══ */
   if (currentPage === 'home') renderHomePage();
-  else if (currentPage === 'ai') renderAiPage();
-  else if (currentPage === 'data') renderDataPage();
-  else if (currentPage === 'gamedev') renderGamePage();
-  else if (currentPage === 'architecture') renderArchitecturePage();
+  else if (currentPage === 'project') renderProjectPage();
   else if (currentPage === 'skills') renderSkillsPage();
   else if (currentPage === 'thoughts') renderThoughtsPage();
 
   setupTopbarNav();
+  setupProjectSubmenus();
 
   wireAnimations();
   wireNonLoopingVideos();
