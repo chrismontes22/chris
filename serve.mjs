@@ -53,6 +53,8 @@ const server = http.createServer(async (req, res) => {
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
     const fileSize = stat.size;
     const rangeHeader = req.headers.range;
+    const isMediaAsset = relPath.startsWith('/assets/');
+    const cacheControl = isMediaAsset ? 'public, max-age=3600' : 'no-cache';
 
     if (rangeHeader && rangeHeader.startsWith('bytes=')) {
       const parts = rangeHeader.replace(/bytes=/, '').split('-');
@@ -77,7 +79,7 @@ const server = http.createServer(async (req, res) => {
         'Accept-Ranges': 'bytes',
         'Content-Length': chunkSize,
         'Content-Type': contentType,
-        'Cache-Control': 'no-cache',
+        'Cache-Control': cacheControl,
       });
       createReadStream(target, { start, end }).pipe(res);
       return;
@@ -87,7 +89,7 @@ const server = http.createServer(async (req, res) => {
       'Content-Type': contentType,
       'Content-Length': fileSize,
       'Accept-Ranges': 'bytes',
-      'Cache-Control': 'no-cache',
+      'Cache-Control': cacheControl,
     });
     createReadStream(target).pipe(res);
   } catch (err) {

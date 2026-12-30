@@ -109,7 +109,7 @@
     for (let i = 0; i < 3; i += 1) {
       const r = maxR * (0.48 + i * 0.22);
       ctx.strokeStyle =
-        i === 1 ? 'rgba(166, 110, 20, 0.11)' : 'rgba(157, 38, 69, 0.10)';
+        i === 1 ? 'rgba(15, 118, 110, 0.11)' : 'rgba(37, 99, 235, 0.10)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.ellipse(
@@ -125,14 +125,14 @@
     }
 
     const ribbons = [
-      { color: 'rgba(157, 38, 69, 0.19)', amp: 34, freq: 0.0038, speed: 1.1, yOff: -height * 0.22 },
-      { color: 'rgba(166, 110, 20, 0.16)', amp: 42, freq: 0.0032, speed: 0.85, yOff: height * 0.24 },
-      { color: 'rgba(22, 94, 99, 0.15)', amp: 26, freq: 0.0046, speed: 1.35, yOff: height * 0.18 },
+      { color: 'rgba(37, 99, 235, 0.18)', amp: 34, freq: 0.0038, speed: 1.1, yOff: -height * 0.22 },
+      { color: 'rgba(15, 118, 110, 0.15)', amp: 42, freq: 0.0032, speed: 0.85, yOff: height * 0.24 },
+      { color: 'rgba(180, 83, 9, 0.13)', amp: 26, freq: 0.0046, speed: 1.35, yOff: height * 0.18 },
     ];
 
     ribbons.forEach((rb) => {
       ctx.strokeStyle = rb.color;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       for (let x = 0; x <= width; x += 18) {
         const y =
@@ -157,17 +157,17 @@
   }
 
   const EXIT_JEWEL_RGB = [
-    '157, 38, 69',
-    '198, 67, 94',
-    '166, 110, 20',
-    '22, 94, 99',
+    '37, 99, 235',
+    '15, 118, 110',
+    '180, 83, 9',
+    '15, 23, 42',
   ];
   const SHARD_RGB = [
-    '157, 38, 69',
-    '198, 67, 94',
-    '166, 110, 20',
-    '22, 94, 99',
-    '29, 22, 32',
+    '37, 99, 235',
+    '15, 118, 110',
+    '180, 83, 9',
+    '15, 23, 42',
+    '71, 85, 105',
   ];
 
   function easeOutCubic(t) {
@@ -229,19 +229,19 @@
     if (!bCtx) return null;
 
     bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    bCtx.fillStyle = '#faf7f6';
+    bCtx.fillStyle = '#f6f8fc';
     bCtx.fillRect(0, 0, width, height);
 
     const maxDim = Math.max(width, height);
     const glows = [
-      { x: width * 0.22, y: height * 0.28, r: maxDim * 0.48, color: 'rgba(157, 38, 69, 0.14)' },
-      { x: width * 0.78, y: height * 0.26, r: maxDim * 0.45, color: 'rgba(166, 110, 20, 0.13)' },
-      { x: width * 0.52, y: height * 0.80, r: maxDim * 0.50, color: 'rgba(22, 94, 99, 0.12)' },
+      { x: width * 0.22, y: height * 0.28, r: maxDim * 0.48, color: 'rgba(37, 99, 235, 0.12)' },
+      { x: width * 0.78, y: height * 0.26, r: maxDim * 0.45, color: 'rgba(217, 119, 6, 0.09)' },
+      { x: width * 0.52, y: height * 0.80, r: maxDim * 0.50, color: 'rgba(15, 118, 110, 0.11)' },
     ];
     glows.forEach((g) => {
       const grad = bCtx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r);
       grad.addColorStop(0, g.color);
-      grad.addColorStop(1, 'rgba(250, 247, 246, 0)');
+      grad.addColorStop(1, 'rgba(246, 248, 252, 0)');
       bCtx.fillStyle = grad;
       bCtx.fillRect(0, 0, width, height);
     });
@@ -308,7 +308,6 @@
       }
     }
 
-    // Draw earlier-departing tiles on top of resting tiles
     tiles.sort((a, b) => b.delay - a.delay);
     return tiles;
   }
@@ -375,7 +374,7 @@
         ctx.save();
         ctx.translate(tile.cx, tile.cy);
         if (splitP > 0.04) {
-          ctx.shadowColor = 'rgba(29, 22, 32, 0.12)';
+          ctx.shadowColor = 'rgba(15, 23, 42, 0.12)';
           ctx.shadowBlur = 10 * splitP;
           ctx.shadowOffsetY = 3 * splitP;
         }
@@ -387,12 +386,12 @@
           ctx.drawImage(snapshot, tile.sx, tile.sy, tile.sw, tile.sh, -dw / 2, -dh / 2, dw, dh);
           ctx.restore();
         } else {
-          ctx.fillStyle = '#faf7f6';
+          ctx.fillStyle = '#f6f8fc';
           ctx.fill();
         }
         if (splitP > 0.05) {
           ctx.shadowColor = 'transparent';
-          ctx.strokeStyle = `rgba(157, 38, 69, ${(0.24 * splitP).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(37, 99, 235, ${(0.24 * splitP).toFixed(3)})`;
           ctx.lineWidth = 1;
           ctx.stroke();
         }
@@ -477,7 +476,7 @@
       ctx.save();
       ctx.beginPath();
       ctx.arc(target.x, target.y, r, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(157, 38, 69, ${(0.45 * (1 - ringP)).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(37, 99, 235, ${(0.45 * (1 - ringP)).toFixed(3)})`;
       ctx.lineWidth = 2.5 * (1 - ringP * 0.6);
       ctx.stroke();
       ctx.restore();
@@ -553,7 +552,6 @@
     const tiles = buildExitTiles(target);
     const shards = buildSloganShards(target);
 
-    // Draw frame 0 synchronously before revealing transparent overlay background
     drawSquareExitFrame(0, snapshot, tiles, shards, target);
 
     document.documentElement.classList.remove('intro-pending');

@@ -6,6 +6,15 @@
 
   const currentPage = document.body.dataset.page || 'home';
 
+  const PROJECT_THUMBS = {
+    'bonk-meadow': { src: './assets/media/aigame1-poster.jpg', pos: 'center' },
+    techpulse: { src: './assets/previews/techpulse-1.png', pos: 'top center' },
+    'ai-dogs': { src: './assets/media/aidogs-poster.jpg', pos: 'top center' },
+    'nomad-atlas': { src: './assets/previews/nomadatlas-1.png', pos: 'top center' },
+    'deep-dungeons': { src: './assets/previews/ddbestiary-1.png', pos: 'top center' },
+    upshot: { src: './assets/media/onlyuptps-poster.jpg', pos: 'center' },
+  };
+
   const lightboxBackdrop = document.getElementById('lightbox-backdrop');
   const lightboxTitle = document.getElementById('lightbox-title');
   const lightboxMediaWrap = document.getElementById('lightbox-media-wrap');
@@ -19,8 +28,10 @@
   const cmdOpenBtn = document.getElementById('cmd-open-btn');
   const toastEl = document.getElementById('toast');
 
+  let activeProjectCategory = 'all';
   let activeSkillFilter = null;
   let activeOtherSkillGroup = 'all';
+  let otherSkillsSearchQuery = '';
   let activeEvolutionStageId =
     (DATA.aiThoughts &&
       DATA.aiThoughts.evolutionTopic &&
@@ -31,6 +42,9 @@
   let toastTimer = null;
   let currentLightboxVideo = null;
   let currentLightboxGallery = null;
+  let cmdMatchesCache = [];
+  let cmdItemsIndexCache = null;
+  let cmdSelectedIdx = 0;
 
   function escapeHtml(str) {
     return String(str)
@@ -58,6 +72,11 @@
     const project = typeof projectOrId === 'string' ? getProjectById(projectOrId) : projectOrId;
     const base = (project && project.pageUrl) || './index.html';
     return hash ? `${base}${hash}` : base;
+  }
+
+  function getCategoryLabel(catId) {
+    const cat = DATA.categories.find((c) => c.id === catId);
+    return cat ? cat.shortLabel : catId;
   }
 
   function copyEmail() {
@@ -106,16 +125,20 @@
     updateVideoControls(videoEl);
   }
 
+  function wireVideoElement(v) {
+    if (!v || v.dataset.wired === 'true') return;
+    v.dataset.wired = 'true';
+    v.loop = false;
+    v.addEventListener('play', () => updateVideoControls(v));
+    v.addEventListener('pause', () => updateVideoControls(v));
+    v.addEventListener('ended', () => updateVideoControls(v));
+  }
+
   function wireNonLoopingVideos() {
     const videos = Array.from(document.querySelectorAll('video[data-autoplay-once="true"]'));
     if (!videos.length) return;
 
-    videos.forEach((v) => {
-      v.loop = false;
-      v.addEventListener('play', () => updateVideoControls(v));
-      v.addEventListener('pause', () => updateVideoControls(v));
-      v.addEventListener('ended', () => updateVideoControls(v));
-    });
+    videos.forEach(wireVideoElement);
 
     const triggerVisible = () => {
       if (!window.Portfolio.introFinished) return;
@@ -158,121 +181,104 @@
   }
 
   /* ══ PAGE 1: HOME ══ */
-  function renderHomePage() {
-    const heroStageEl = document.getElementById('hero-stage');
-    if (heroStageEl) {
-      const items = [
-        {
-          project: DATA.projects.find((p) => p.id === 'bonk-meadow'),
-          href: getProjectUrl('bonk-meadow'),
-          videoSrc: './assets/media/aigame1.mp4',
-          posterSrc: './assets/media/aigame1-poster.jpg',
-          isWide: false,
-        },
-        {
-          project: DATA.projects.find((p) => p.id === 'nomad-atlas'),
-          href: getProjectUrl('nomad-atlas'),
-          staticSrc: './assets/previews/nomadatlas-1.png',
-          isWide: false,
-        },
-        {
-          project: DATA.projects.find((p) => p.id === 'upshot'),
-          href: getProjectUrl('upshot'),
-          videoSrc: './assets/media/onlyuptps.mp4',
-          posterSrc: './assets/media/onlyuptps-poster.jpg',
-          isWide: true,
-        },
-      ].filter((x) => x.project);
+  function renderHomeProjectsFilterBar() {
+    const bar = document.getElementById('projects-filter-bar');
+    if (!bar) return;
 
-      heroStageEl.innerHTML = items
-        .map((item) => {
-          const p = item.project;
-          const mediaTag = item.videoSrc
-            ? `<video data-autoplay-once="true" muted playsinline preload="metadata" poster="${escapeHtml(item.posterSrc)}" aria-label="${escapeHtml(p.title)} preview"><source src="${escapeHtml(item.videoSrc)}" type="video/mp4" /></video>`
-            : `<img src="${escapeHtml(item.staticSrc)}" alt="${escapeHtml(p.title)} preview" />`;
+    const options = [
+      { id: 'all', label: 'All Work', count: DATA.projects.length },
+      ...DATA.categories.map((cat) => ({
+        id: cat.id,
+        label: cat.shortLabel,
+        count: DATA.projects.filter((p) => p.category === cat.id).length,
+      })),
+    ];
 
-          return `
-            <a href="${escapeHtml(item.href)}" class="hero-float-card${item.isWide ? ' is-wide' : ''}" title="Explore ${escapeHtml(p.shortTitle || p.title)}">
-              ${mediaTag}
-              <div class="float-meta">
-                <div>
-                  <span class="float-title">${escapeHtml(p.shortTitle || p.title)}</span>
-                  <span class="float-host">${escapeHtml(p.plainShortDesc || p.badge)}</span>
-                </div>
-                <span class="live-dot-badge">Explore →</span>
-              </div>
+    bar.innerHTML = options
+      .map((opt) => {
+        const isActive = opt.id === activeProjectCategory;
+        return `
+          <button
+            type="button"
+            class="filter-pill${isActive ? ' is-active' : ''}"
+            data-project-filter="${escapeHtml(opt.id)}"
+            aria-pressed="${isActive ? 'true' : 'false'}"
+          >
+            <span>${escapeHtml(opt.label)}</span>
+            <span class="filter-pill-count">${opt.count}</span>
+          </button>
+        `;
+      })
+      .join('');
+  }
+
+  function renderHomeProjectsGrid(useReveal = true) {
+    const grid = document.getElementById('projects-grid');
+    if (!grid) return;
+
+    const list =
+      activeProjectCategory === 'all'
+        ? DATA.projects
+        : DATA.projects.filter((p) => p.category === activeProjectCategory);
+
+    const revealClass = useReveal ? ' reveal' : '';
+
+    grid.innerHTML = list
+      .map((p) => {
+        const thumb = PROJECT_THUMBS[p.id] || { src: './assets/previews/techpulse-1.png', pos: 'top center' };
+        const stat = p.metrics && p.metrics[0];
+        return `
+          <article class="project-tile${revealClass}" data-cat="${escapeHtml(p.category)}">
+            <a href="${escapeHtml(getProjectUrl(p))}" class="project-tile-thumb" aria-label="View ${escapeHtml(p.shortTitle || p.title)}">
+              <img
+                src="${escapeHtml(thumb.src)}"
+                alt="${escapeHtml(p.title)} preview"
+                style="object-position: ${escapeHtml(thumb.pos)};"
+                loading="lazy"
+                decoding="async"
+              />
             </a>
-          `;
-        })
-        .join('');
-
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!prefersReducedMotion) {
-        heroStageEl.addEventListener('pointermove', (e) => {
-          if (e.pointerType !== 'mouse') return;
-          const rect = heroStageEl.getBoundingClientRect();
-          const nx = (e.clientX - rect.left) / rect.width - 0.5;
-          const ny = (e.clientY - rect.top) / rect.height - 0.5;
-          heroStageEl.style.transform = `perspective(1000px) rotateY(${(nx * 3.2).toFixed(2)}deg) rotateX(${(-ny * 3.2).toFixed(2)}deg)`;
-        });
-        heroStageEl.addEventListener('pointerleave', () => {
-          heroStageEl.style.transform = 'perspective(1000px) rotateY(0deg) rotateX(0deg)';
-        });
-      }
-    }
-
-    const marqueeTrackEl = document.getElementById('marquee-track');
-    if (marqueeTrackEl) {
-      marqueeTrackEl.innerHTML = [...DATA.marqueeTerms, ...DATA.marqueeTerms]
-        .map((term) => `<span class="marquee-item">${escapeHtml(term)}</span>`)
-        .join('');
-    }
-
-    const gatewaysEl = document.getElementById('domain-gateways');
-    if (gatewaysEl) {
-      gatewaysEl.innerHTML = DATA.categories
-        .map((cat) => {
-          const catProjects = DATA.projects.filter((p) => p.category === cat.id);
-          const first = catProjects[0];
-          return `
-            <article class="gateway-card reveal" data-cat="${escapeHtml(cat.id)}">
-              <div class="gateway-body">
-                <div>
-                  <div class="section-kicker" style="margin-bottom:0.45rem;">${escapeHtml(cat.kicker)}</div>
-                  <h3 class="card-title">${escapeHtml(cat.title)}</h3>
-                </div>
-                <p class="card-summary">${escapeHtml(cat.description)}</p>
-                <div class="gateway-list" role="list">
-                  ${catProjects
-                    .map(
-                      (p) => `
-                        <a href="${escapeHtml(getProjectUrl(p))}" class="gateway-project-link" role="listitem">
-                          <span class="gateway-project-copy">
-                            <span class="gateway-project-name">${escapeHtml(p.shortTitle || p.title)}</span>
-                            <span class="gateway-project-badge">${escapeHtml(p.plainShortDesc || p.badge)}</span>
-                          </span>
-                          <span class="gateway-project-meta">
-                            <span class="gateway-project-arrow" aria-hidden="true">→</span>
-                          </span>
-                        </a>
-                      `
-                    )
-                    .join('')}
-                </div>
-                <div class="gateway-footer">
-                  ${
-                    first
-                      ? `<a href="${escapeHtml(getProjectUrl(first))}" class="btn-primary">Start with ${escapeHtml(first.shortTitle || first.title)} →</a>`
-                      : ''
-                  }
-                  <span class="card-subtitle">${catProjects.length} Dedicated ${catProjects.length === 1 ? 'Page' : 'Pages'}</span>
-                </div>
+            <div class="project-tile-body">
+              <div class="project-tile-meta">
+                <span class="cat-badge" data-cat="${escapeHtml(p.category)}">
+                  <i aria-hidden="true"></i>
+                  <span>${escapeHtml(getCategoryLabel(p.category))}</span>
+                </span>
+                ${
+                  stat
+                    ? `<span class="project-tile-stat">${escapeHtml(stat.value)} · ${escapeHtml(stat.label)}</span>`
+                    : ''
+                }
               </div>
-            </article>
-          `;
-        })
-        .join('');
-    }
+              <h3 class="project-tile-title">
+                <a href="${escapeHtml(getProjectUrl(p))}">${escapeHtml(p.shortTitle || p.title)}</a>
+              </h3>
+              <p class="project-tile-desc">${escapeHtml(p.plainShortDesc || p.badge)}</p>
+              <div class="project-tile-footer">
+                <a href="${escapeHtml(getProjectUrl(p))}" class="project-tile-link">
+                  <span>View Case Study</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+                <a
+                  href="${escapeHtml(p.liveUrl)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="project-tile-live"
+                  aria-label="Open ${escapeHtml(p.shortTitle || p.title)} live site"
+                >
+                  Live ↗
+                </a>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  }
+
+  function renderHomePage() {
+    renderHomeProjectsFilterBar();
+    renderHomeProjectsGrid(true);
 
     const homeThoughtsEl = document.getElementById('home-thoughts-root');
     if (homeThoughtsEl && DATA.aiThoughts) {
@@ -282,25 +288,23 @@
 
       homeThoughtsEl.innerHTML = `
         <div class="home-thoughts-shell">
-          <div class="home-thoughts-hero reveal">
-            <div class="home-thoughts-hero-top">
-              <blockquote class="home-thoughts-quote">“${escapeHtml(thoughts.pullQuote)}”</blockquote>
-              <div class="home-thoughts-meta">
-                ${thoughts.pulseMeta
-                  .map(
-                    (m) => `
-                      <div class="pulse-pill">
-                        <span class="pulse-lbl">${escapeHtml(m.label)}</span>
-                        <span class="pulse-val">${escapeHtml(m.value)}</span>
-                      </div>
-                    `
-                  )
-                  .join('')}
-              </div>
+          <div class="home-thoughts-lead reveal">
+            <blockquote class="home-thoughts-quote">“${escapeHtml(thoughts.pullQuote)}”</blockquote>
+            <div class="home-thoughts-meta">
+              ${thoughts.pulseMeta
+                .map(
+                  (m) => `
+                    <div class="pulse-pill">
+                      <span class="pulse-lbl">${escapeHtml(m.label)}</span>
+                      <span class="pulse-val">${escapeHtml(m.value)}</span>
+                    </div>
+                  `
+                )
+                .join('')}
             </div>
 
             <div class="home-evolution-bar">
-              <span class="plain-label" style="margin-bottom:0.45rem;">AI Evolution Path · Click Any Era</span>
+              <span class="eyebrow-label">AI Evolution Path · Click Any Era</span>
               <div class="home-evolution-strip" aria-label="Five eras of modern AI">
                 ${stages
                   .map(
@@ -319,167 +323,96 @@
             </div>
           </div>
 
-          <div class="home-topics-grid">
+          <div class="home-topics-index reveal">
             ${allTopics
               .map(
                 (t) => `
-                  <a
-                    href="./ai-thoughts.html#topic-${escapeHtml(t.id)}"
-                    class="home-topic-card reveal"
-                    data-accent="${escapeHtml(t.accent)}"
-                  >
-                    <div class="home-topic-head">
-                      <span class="thought-num">${escapeHtml(t.num)}</span>
-                      <span class="home-topic-kicker">${escapeHtml(t.kicker)}</span>
+                  <a href="./ai-thoughts.html#topic-${escapeHtml(t.id)}" class="home-topic-row">
+                    <span class="home-topic-num">${escapeHtml(t.num)}</span>
+                    <div class="home-topic-copy">
+                      <div class="home-topic-kicker">${escapeHtml(t.kicker)}</div>
+                      <h3 class="home-topic-title">${escapeHtml(t.shortTitle)}</h3>
+                      <p class="home-topic-preview">${escapeHtml(t.preview)}</p>
                     </div>
-                    <h3 class="home-topic-title">${escapeHtml(t.shortTitle)}</h3>
-                    <p class="home-topic-preview">${escapeHtml(t.preview)}</p>
-                    <span class="home-topic-link">Read note →</span>
+                    <span class="home-topic-arrow" aria-hidden="true">→</span>
                   </a>
                 `
               )
               .join('')}
           </div>
 
-          <div class="home-thoughts-cta reveal">
+          <div class="section-footer-actions reveal">
             <a href="./ai-thoughts.html" class="btn-primary">Read Full Thoughts on AI (6 Topics) →</a>
             <a href="./ai-thoughts.html#topic-ai-evolution" class="btn-secondary">Explore the 5-Era History of AI</a>
           </div>
         </div>
       `;
     }
+
+    const pillarsEl = document.getElementById('home-skills-pillars');
+    if (pillarsEl && DATA.capabilityRows && DATA.aiStrategySkills) {
+      pillarsEl.innerHTML = `
+        <div class="home-skills-column" data-col="ai">
+          <div class="home-skills-col-head">
+            <div>
+              <span class="eyebrow-label">Non-Engineering AI Capabilities</span>
+              <h3 class="home-skills-col-title">AI Fluency, Economics &amp; Communication</h3>
+            </div>
+            <a href="./skills.html#ai-strategy-comms" class="inline-link">View all 4 →</a>
+          </div>
+          <div class="home-skills-list">
+            ${DATA.aiStrategySkills
+              .map(
+                (item) => `
+                  <a href="./skills.html#ai-strategy-${escapeHtml(item.id)}" class="home-skills-row">
+                    <span class="home-skills-row-title">${escapeHtml(item.kicker)}</span>
+                    <span class="home-skills-row-sub">${escapeHtml(item.title)}</span>
+                  </a>
+                `
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div class="home-skills-column" data-col="data">
+          <div class="home-skills-col-head">
+            <div>
+              <span class="eyebrow-label">Production Technical Matrix</span>
+              <h3 class="home-skills-col-title">Engineering Pillars Proven Live</h3>
+            </div>
+            <a href="./skills.html#capabilities" class="inline-link">View matrix →</a>
+          </div>
+          <div class="home-skills-list">
+            ${DATA.capabilityRows
+              .map(
+                (row) => `
+                  <a href="./skills.html#capabilities" class="home-skills-row">
+                    <span class="home-skills-row-title">${escapeHtml(row.title)}</span>
+                    <span class="home-skills-row-sub">${row.skills.slice(0, 4).join(' · ')} (${row.provenBy.length} ${row.provenBy.length === 1 ? 'deployment' : 'deployments'})</span>
+                  </a>
+                `
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
   }
 
-  /* ══ SHARED PROJECT CARD RENDERERS FOR DOMAIN PAGES ══ */
+  /* ══ DEDICATED SINGLE-PROJECT PAGE RENDERER ══ */
   function renderCardMetrics(project) {
     return `
-      <div class="metrics-grid-4">
+      <div class="project-metrics-strip">
         ${project.metrics
           .map(
             (m) => `
-              <div class="metric-box">
+              <div class="project-metric-item">
                 <div class="val">${escapeHtml(m.value)}</div>
                 <div class="lbl">${escapeHtml(m.label)}</div>
               </div>
             `
           )
           .join('')}
-      </div>
-    `;
-  }
-
-  function renderCardSkills(project) {
-    return `
-      <div class="skill-chips">
-        ${project.skills.map((s) => `<span class="skill-chip">${escapeHtml(s)}</span>`).join('')}
-      </div>
-    `;
-  }
-
-  function renderCardActions(project, liveLabel = 'Open Site ↗') {
-    const extraHtml = (project.extraLinks || [])
-      .map(
-        (lnk) => `
-          <a class="btn-secondary" href="${escapeHtml(lnk.url)}" target="_blank" rel="noopener noreferrer">
-            ${escapeHtml(lnk.label)}
-          </a>
-        `
-      )
-      .join('');
-
-    return `
-      <div class="card-actions">
-        <a class="btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
-          ${escapeHtml(liveLabel)}
-        </a>
-        <a class="btn-secondary" href="${escapeHtml(getProjectUrl(project, '#architecture'))}">
-          Inspect Architecture →
-        </a>
-        ${extraHtml}
-        <a class="btn-secondary" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">
-          GitHub ↗
-        </a>
-      </div>
-    `;
-  }
-
-  function renderProjectDetails(project) {
-    const uxItems = (project.userExperience || [])
-      .map((item) => `<li>${escapeHtml(item)}</li>`)
-      .join('');
-    const highlightItems = (project.highlights || [])
-      .map((h) => {
-        const colonIdx = h.indexOf(':');
-        if (colonIdx > 0 && colonIdx < 56) {
-          const lead = h.slice(0, colonIdx + 1);
-          const rest = h.slice(colonIdx + 1).trim();
-          return `<li><strong>${escapeHtml(lead)}</strong> ${escapeHtml(rest)}</li>`;
-        }
-        return `<li>${escapeHtml(h)}</li>`;
-      })
-      .join('');
-
-    const uxHtml = uxItems
-      ? `
-        <div class="detail-block">
-          <span class="plain-label">What You Experience</span>
-          <ul class="detail-list">${uxItems}</ul>
-        </div>
-      `
-      : '';
-
-    const challengeHtml = project.keyChallenge
-      ? `
-        <div class="challenge-box">
-          <span class="plain-label">Key Challenge &amp; Solution</span>
-          <p>${escapeHtml(project.keyChallenge)}</p>
-        </div>
-      `
-      : '';
-
-    const highlightsHtml = highlightItems
-      ? `
-        <details class="project-deep-dive" open>
-          <summary class="deep-dive-summary">
-            <span>Engineering Highlights (${project.highlights.length})</span>
-            <span class="deep-dive-chevron" aria-hidden="true">▾</span>
-          </summary>
-          <ul class="detail-list detail-list--tech">${highlightItems}</ul>
-        </details>
-      `
-      : '';
-
-    return `${uxHtml}${challengeHtml}${highlightsHtml}`;
-  }
-
-  function renderPlainAndTechnical(project) {
-    const originHtml = project.originNote
-      ? `<p class="tech-footnote">${escapeHtml(project.originNote)}</p>`
-      : '';
-    return `
-      <div class="plain-english-box">
-        <span class="plain-label">In Plain English</span>
-        <p class="plain-text">${escapeHtml(project.plainEnglish)}</p>
-      </div>
-      <div>
-        <span class="plain-label">How It Works Under the Hood</span>
-        <p class="card-summary">${escapeHtml(project.summary)}</p>
-      </div>
-      ${originHtml}
-      ${renderProjectDetails(project)}
-    `;
-  }
-
-  function renderCardTitleRow(project) {
-    return `
-      <div class="card-title-row">
-        <div class="card-title-group">
-          <h3 class="card-title">${escapeHtml(project.title)}</h3>
-          <div class="card-subtitle">${escapeHtml(project.subtitle)}</div>
-        </div>
-        <a class="btn-primary btn-top-site" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
-          Open Site ↗
-        </a>
       </div>
     `;
   }
@@ -494,66 +427,35 @@
     `;
   }
 
-  function renderSpreadCard(project, reversed = false, extraHtml = '') {
-    return `
-      <article class="project-card is-spread reveal${reversed ? ' is-reversed' : ''}" data-project-id="${escapeHtml(project.id)}" data-category="${escapeHtml(project.category)}">
-        <div class="preview-stage" data-cat="${escapeHtml(project.category)}">
-          <div class="preview-stage-sticky">
-            ${Visuals.renderPreviewStage(project)}
-          </div>
-        </div>
-        <div class="card-content">
-          <div class="card-header-meta">
-            <span class="sys-pill" data-cat="${escapeHtml(project.category)}">${escapeHtml(project.code)} · ${escapeHtml(project.badge)}</span>
-            <span class="live-dot-badge">${escapeHtml(project.liveHost)}</span>
-          </div>
-          ${renderCardTitleRow(project)}
-          ${renderPlatformNote(project)}
-          ${renderPlainAndTechnical(project)}
-          ${extraHtml}
-          ${renderCardMetrics(project)}
-          ${renderCardSkills(project)}
-          ${renderCardActions(project)}
-        </div>
-      </article>
-    `;
-  }
+  function wireStickySubnavScrollSpy(attrName) {
+    const links = Array.from(document.querySelectorAll(`[${attrName}]`));
+    const sections = links
+      .map((l) => document.getElementById(l.getAttribute(attrName)))
+      .filter(Boolean);
+    if (!links.length || !sections.length || !('IntersectionObserver' in window)) return;
 
-  function renderCompactCard(project) {
-    return `
-      <article class="project-card reveal" data-project-id="${escapeHtml(project.id)}" data-category="${escapeHtml(project.category)}">
-        <div class="card-media-top" data-cat="${escapeHtml(project.category)}">
-          ${Visuals.renderPreviewStage(project)}
-        </div>
-        <div class="card-content">
-          <div class="card-header-meta">
-            <span class="sys-pill" data-cat="${escapeHtml(project.category)}">${escapeHtml(project.code)} · ${escapeHtml(project.badge)}</span>
-            <span class="live-dot-badge">${escapeHtml(project.liveHost)}</span>
-          </div>
-          ${renderCardTitleRow(project)}
-          ${renderPlatformNote(project)}
-          ${renderPlainAndTechnical(project)}
-          ${renderCardMetrics(project)}
-          ${renderCardSkills(project)}
-          ${renderCardActions(project)}
-        </div>
-      </article>
-    `;
-  }
+    const setActive = (id) => {
+      links.forEach((l) => {
+        const match = l.getAttribute(attrName) === id;
+        l.classList.toggle('is-active', match);
+        if (match) l.setAttribute('aria-current', 'true');
+        else l.removeAttribute('aria-current');
+      });
+    };
 
-  /* ══ DEDICATED SINGLE-PROJECT PAGE RENDERER ══ */
-  function renderProjectExtraVisuals(project) {
-    const parts = [];
-    if (project.dataBenchmark) {
-      parts.push(Visuals.renderDataBenchmark(project));
-    }
-    if (project.inlinePipeline) {
-      parts.push(Visuals.renderInlinePipeline(project.inlinePipeline, project.category, `${project.title} pipeline`));
-    }
-    if (project.biomes) {
-      parts.push(Visuals.renderBiomeStrip(project.biomes));
-    }
-    return parts.join('');
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length) {
+          setActive(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-22% 0px -62% 0px', threshold: 0.04 }
+    );
+
+    sections.forEach((sec) => io.observe(sec));
   }
 
   function renderProjectPage() {
@@ -569,18 +471,32 @@
     const prevLink =
       projectIdx > 0
         ? {
-            label: `← Previous: ${DATA.projects[projectIdx - 1].shortTitle || DATA.projects[projectIdx - 1].title}`,
+            kicker: '← Previous Case Study',
+            title: DATA.projects[projectIdx - 1].shortTitle || DATA.projects[projectIdx - 1].title,
+            sub: DATA.projects[projectIdx - 1].plainShortDesc || DATA.projects[projectIdx - 1].badge,
             url: getProjectUrl(DATA.projects[projectIdx - 1]),
           }
-        : { label: '← Previous: Thoughts on AI', url: './ai-thoughts.html' };
+        : {
+            kicker: '← Previous Section',
+            title: 'Thoughts on AI',
+            sub: 'Perspectives on AI, model economics & evolution',
+            url: './ai-thoughts.html',
+          };
 
     const nextLink =
       projectIdx < DATA.projects.length - 1
         ? {
-            label: `Next: ${DATA.projects[projectIdx + 1].shortTitle || DATA.projects[projectIdx + 1].title} →`,
+            kicker: 'Next Case Study →',
+            title: DATA.projects[projectIdx + 1].shortTitle || DATA.projects[projectIdx + 1].title,
+            sub: DATA.projects[projectIdx + 1].plainShortDesc || DATA.projects[projectIdx + 1].badge,
             url: getProjectUrl(DATA.projects[projectIdx + 1]),
           }
-        : { label: 'Next: Skills & Capabilities →', url: './skills.html' };
+        : {
+            kicker: 'Next Section →',
+            title: 'Skills & Capabilities',
+            sub: 'AI fluency, economics, communication & engineering',
+            url: './skills.html',
+          };
 
     const extraLinksHtml = (project.extraLinks || [])
       .map(
@@ -605,7 +521,7 @@
                     class="project-sibling-pill${sib.id === project.id ? ' is-current' : ''}"
                     ${sib.id === project.id ? 'aria-current="page"' : ''}
                   >
-                    <span>${escapeHtml(sib.shortTitle || sib.title)}</span>
+                    ${escapeHtml(sib.shortTitle || sib.title)}
                   </a>
                 `
               )
@@ -622,16 +538,16 @@
     const workflowStepsHtml =
       wf && wf.steps && wf.steps.length
         ? `
-          <ol class="plain-workflow-list">
+          <ol class="workflow-grid">
             ${wf.steps
               .map(
                 (st, idx) => `
-                  <li class="plain-workflow-item">
-                    <span class="plain-workflow-num">${idx + 1}</span>
-                    <div class="plain-workflow-body">
-                      <div class="plain-workflow-title">${escapeHtml(st.title)}</div>
-                      <p class="plain-workflow-detail">${escapeHtml(st.detail)}</p>
+                  <li class="workflow-step-card">
+                    <div class="workflow-step-top">
+                      <span class="workflow-step-dot" aria-hidden="true"></span>
+                      <h4 class="workflow-step-title">${escapeHtml(st.title)}</h4>
                     </div>
+                    <p class="workflow-step-detail">${escapeHtml(st.detail)}</p>
                   </li>
                 `
               )
@@ -672,13 +588,11 @@
       )
       .join('');
 
-    const headerMod = project.category === 'gamedev' ? 'gamedev' : project.category;
-
     root.innerHTML = `
-      <section class="page-header page-header--${escapeHtml(headerMod)}">
+      <section class="page-header" data-cat="${escapeHtml(project.category)}">
         <div class="container">
           <div class="breadcrumb-row">
-            <a href="./index.html">Home</a>
+            <a href="./index.html">Overview</a>
             <span>/</span>
             <span>${escapeHtml(cat ? cat.shortLabel : project.category)}</span>
             <span>/</span>
@@ -686,146 +600,165 @@
           </div>
 
           <div class="project-hero-top">
-            <span class="sys-pill" data-cat="${escapeHtml(project.category)}">${escapeHtml(cat ? cat.shortLabel : project.category)}</span>
+            <span class="cat-badge" data-cat="${escapeHtml(project.category)}">
+              <i aria-hidden="true"></i>
+              <span>${escapeHtml(cat ? cat.shortLabel : project.category)}</span>
+            </span>
             <span class="live-dot-badge">${escapeHtml(project.liveHost)}</span>
           </div>
 
           <h1 class="page-title">${escapeHtml(project.title)}</h1>
-          <p class="project-hero-subtitle">${escapeHtml(project.plainShortDesc || project.subtitle)}</p>
+          <p class="page-desc">${escapeHtml(project.plainShortDesc || project.subtitle)}</p>
 
           <div class="project-hero-actions">
             <a class="btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
               Open Live Site ↗
             </a>
-            ${extraLinksHtml}
-            <a class="btn-secondary" href="#architecture">
-              Technical Breakdown ↓
-            </a>
             <a class="btn-secondary" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">
               GitHub ↗
             </a>
+            ${extraLinksHtml}
           </div>
 
           ${renderPlatformNote(project)}
           ${siblingBarHtml}
+          ${renderCardMetrics(project)}
         </div>
       </section>
 
-      <section class="section-band section-band--rose">
+      <nav class="project-subnav" aria-label="Case study sections">
+        <div class="container project-subnav-inner">
+          <a href="#demo" class="project-subnav-link is-active" data-project-subnav-target="demo" aria-current="true">
+            <span class="subnav-num">01</span>
+            <span>Demo &amp; Preview</span>
+          </a>
+          <a href="#overview" class="project-subnav-link" data-project-subnav-target="overview">
+            <span class="subnav-num">02</span>
+            <span>Overview &amp; Workflow</span>
+          </a>
+          <a href="#architecture" class="project-subnav-link" data-project-subnav-target="architecture">
+            <span class="subnav-num">03</span>
+            <span>Architecture &amp; Data</span>
+          </a>
+          <a href="#stack" class="project-subnav-link" data-project-subnav-target="stack">
+            <span class="subnav-num">04</span>
+            <span>Highlights &amp; Stack</span>
+          </a>
+        </div>
+      </nav>
+
+      <section id="demo" class="section-band project-section">
+        <div class="container">
+          <div class="project-demo-stage">
+            ${Visuals.renderPreviewStage(project)}
+          </div>
+        </div>
+      </section>
+
+      <section id="overview" class="section-band section-band--subtle project-section">
         <div class="container">
           <div class="section-header reveal">
             <div>
-              <div class="section-kicker">PLAIN-ENGLISH GUIDE · START HERE</div>
-              <h2 class="section-title">What It Does &amp; <span class="serif-italic">How It Works</span></h2>
+              <div class="section-kicker">Case Study Overview</div>
+              <h2 class="section-title">Overview &amp; <span class="serif-italic">Workflow</span></h2>
             </div>
             <p class="section-desc">
-              A quick two-step explanation written for everyone—technical architecture and metrics are separated below.
+              What the system does, what the experience feels like, and how information moves end-to-end.
             </p>
           </div>
 
-          <article class="project-card is-spread reveal" data-project-id="${escapeHtml(project.id)}" data-category="${escapeHtml(project.category)}">
-            <div class="preview-stage" data-cat="${escapeHtml(project.category)}">
-              <div class="preview-stage-sticky">
-                ${Visuals.renderPreviewStage(project)}
-              </div>
+          <div class="plain-overview-split reveal">
+            <div class="plain-lead-block">
+              <h3 class="overview-subhead">What It Does</h3>
+              <p class="plain-lead-text">${escapeHtml(project.plainEnglish)}</p>
             </div>
-            <div class="card-content">
-              <div class="plain-steps-stack">
-                <section class="plain-step-card" aria-label="Step 1: What this project does">
-                  <div class="plain-step-head">
-                    <span class="plain-step-num">Step 01</span>
-                    <span class="plain-step-kicker">What This Project Does</span>
+
+            ${
+              uxItems
+                ? `
+                  <div class="plain-experience-block">
+                    <h3 class="overview-subhead">What You Experience</h3>
+                    <ul class="detail-list">${uxItems}</ul>
                   </div>
-                  <p class="plain-text">${escapeHtml(project.plainEnglish)}</p>
-                </section>
+                `
+                : ''
+            }
+          </div>
 
-                ${
-                  wf
-                    ? `
-                      <section class="plain-step-card" aria-label="Step 2: How the workflow works">
-                        <div class="plain-step-head">
-                          <span class="plain-step-num">Step 02</span>
-                          <span class="plain-step-kicker">How the Workflow Works</span>
-                        </div>
-                        <p class="plain-workflow-intro">${escapeHtml(wf.overview)}</p>
-                        ${workflowStepsHtml}
-                      </section>
-                    `
-                    : ''
-                }
-              </div>
+          ${
+            wf
+              ? `
+                <div class="plain-workflow-section reveal">
+                  <div class="plain-workflow-header">
+                    <h3 class="overview-subhead">How the System Works</h3>
+                    <p class="plain-workflow-intro">${escapeHtml(wf.overview)}</p>
+                  </div>
+                  ${workflowStepsHtml}
+                </div>
+              `
+              : ''
+          }
 
-              ${
-                uxItems
-                  ? `
-                    <div class="detail-block">
-                      <span class="plain-label">What You Experience</span>
-                      <ul class="detail-list">${uxItems}</ul>
-                    </div>
-                  `
-                  : ''
-              }
-              ${project.biomes ? Visuals.renderBiomeStrip(project.biomes) : ''}
-
-              <div class="technical-jump-bar">
-                <span>Want the technical breakdown, metrics, and system architecture?</span>
-                <a href="#architecture" class="mini-btn live">Technical Details ↓</a>
-              </div>
-            </div>
-          </article>
+          ${project.biomes ? `<div class="reveal" style="margin-top:2rem;">${Visuals.renderBiomeStrip(project.biomes)}</div>` : ''}
         </div>
       </section>
 
-      <section id="architecture" class="section-band section-band--mauve">
+      <section id="architecture" class="section-band project-section">
         <div class="container">
           <div class="section-header reveal">
             <div>
-              <div class="section-kicker">FOR TECHNICAL READERS · UNDER THE HOOD</div>
-              <h2 class="section-title">Technical Breakdown &amp; <span class="serif-italic">Architecture</span></h2>
+              <div class="section-kicker">Technical Deep Dive</div>
+              <h2 class="section-title">Architecture &amp; <span class="serif-italic">Evaluation</span></h2>
             </div>
             <p class="section-desc">${escapeHtml(project.summary)}</p>
           </div>
 
-          <div class="arch-lab-card reveal">
-            <div class="arch-lab-body">
-              <div class="tech-stack-banner">
-                <span class="plain-label">Technical Stack</span>
-                <p class="tech-stack-line">${escapeHtml(project.subtitle)}</p>
-              </div>
+          <div class="tech-stack-line-bar reveal">
+            <span class="eyebrow-label">Stack</span>
+            <code>${escapeHtml(project.subtitle)}</code>
+          </div>
 
-              ${renderCardMetrics(project)}
-              ${project.dataBenchmark ? Visuals.renderDataBenchmark(project) : ''}
-              ${project.inlinePipeline ? Visuals.renderInlinePipeline(project.inlinePipeline, project.category, `${project.title} pipeline`) : ''}
+          <div class="arch-stage-wrap reveal">
+            <div class="eyebrow-label" style="margin-bottom:0.65rem;">Signal-Flow Architecture · Click Any Stage to Inspect</div>
+            ${Visuals.renderArchitectureFlow(project)}
+          </div>
 
-              ${
-                project.keyChallenge
-                  ? `
-                    <div class="challenge-box">
-                      <span class="plain-label">Key Challenge &amp; Technical Solution</span>
-                      <p>${escapeHtml(project.keyChallenge)}</p>
-                    </div>
-                  `
-                  : ''
-              }
-              ${project.originNote ? `<p class="tech-footnote">${escapeHtml(project.originNote)}</p>` : ''}
+          ${project.dataBenchmark ? `<div class="arch-extra-wrap reveal">${Visuals.renderDataBenchmark(project)}</div>` : ''}
+          ${project.inlinePipeline ? `<div class="arch-extra-wrap reveal">${Visuals.renderInlinePipeline(project.inlinePipeline, project.category, `${project.title} pipeline`)}</div>` : ''}
 
-              <div>
-                <div class="skill-group-name">Live Signal-Flow Architecture (Click any stage to inspect)</div>
-                ${Visuals.renderArchitectureFlow(project)}
-              </div>
-
-              <div class="arch-two-col">
-                <div>
-                  <div class="skill-group-name">Engineering Highlights (${(project.highlights || []).length})</div>
-                  <ul class="detail-list detail-list--tech">${highlightItems}</ul>
+          ${
+            project.keyChallenge
+              ? `
+                <div class="challenge-callout reveal">
+                  <span class="eyebrow-label">Key Challenge &amp; Technical Solution</span>
+                  <p>${escapeHtml(project.keyChallenge)}</p>
                 </div>
-                <div>
-                  <div class="skill-group-name">Skills &amp; Stack</div>
-                  <div class="skill-groups-stack">${skillGroupsHtml}</div>
-                  <div style="margin-top: 0.9rem;">
-                    <a href="./skills.html#capabilities" class="btn-secondary">Browse Full Skills Matrix →</a>
-                  </div>
-                </div>
+              `
+              : ''
+          }
+          ${project.originNote ? `<p class="tech-footnote reveal">${escapeHtml(project.originNote)}</p>` : ''}
+        </div>
+      </section>
+
+      <section id="stack" class="section-band section-band--subtle project-section">
+        <div class="container">
+          <div class="section-header reveal">
+            <div>
+              <div class="section-kicker">Implementation Details</div>
+              <h2 class="section-title">Highlights &amp; <span class="serif-italic">Stack</span></h2>
+            </div>
+          </div>
+
+          <div class="arch-two-col reveal">
+            <div class="highlights-panel">
+              <div class="eyebrow-label" style="margin-bottom:0.85rem;">Engineering Highlights (${(project.highlights || []).length})</div>
+              <ul class="ruled-highlights-list">${highlightItems}</ul>
+            </div>
+            <div class="stack-panel">
+              <div class="eyebrow-label" style="margin-bottom:0.85rem;">Skills &amp; Technologies</div>
+              <div class="skill-groups-stack">${skillGroupsHtml}</div>
+              <div style="margin-top: 1rem;">
+                <a href="./skills.html#capabilities" class="btn-secondary">Browse Full Skills Matrix →</a>
               </div>
             </div>
           </div>
@@ -833,9 +766,17 @@
       </section>
 
       <section class="page-turn-band">
-        <div class="container page-turn-nav">
-          <a href="${escapeHtml(prevLink.url)}" class="btn-secondary">${escapeHtml(prevLink.label)}</a>
-          <a href="${escapeHtml(nextLink.url)}" class="btn-primary">${escapeHtml(nextLink.label)}</a>
+        <div class="container page-turn-grid">
+          <a href="${escapeHtml(prevLink.url)}" class="page-turn-card">
+            <span class="page-turn-kicker">${escapeHtml(prevLink.kicker)}</span>
+            <strong class="page-turn-title">${escapeHtml(prevLink.title)}</strong>
+            <span class="page-turn-sub">${escapeHtml(prevLink.sub)}</span>
+          </a>
+          <a href="${escapeHtml(nextLink.url)}" class="page-turn-card page-turn-card--next">
+            <span class="page-turn-kicker">${escapeHtml(nextLink.kicker)}</span>
+            <strong class="page-turn-title">${escapeHtml(nextLink.title)}</strong>
+            <span class="page-turn-sub">${escapeHtml(nextLink.sub)}</span>
+          </a>
         </div>
       </section>
     `;
@@ -852,9 +793,17 @@
         });
         btn.classList.add('is-selected');
         btn.setAttribute('aria-pressed', 'true');
-        detailPanel.innerHTML = `<strong>${escapeHtml(node.title)} (${escapeHtml(node.tech)}):</strong> <span>${escapeHtml(node.detail)}</span>`;
+        detailPanel.innerHTML = `
+          <div class="arch-detail-head">
+            <strong>${escapeHtml(node.title)}</strong>
+            <span class="arch-detail-tech">${escapeHtml(node.tech)}</span>
+          </div>
+          <p>${escapeHtml(node.detail)}</p>
+        `;
       });
     });
+
+    wireStickySubnavScrollSpy('data-project-subnav-target');
 
     if (window.location.hash) {
       const targetEl = document.getElementById(window.location.hash.slice(1));
@@ -866,6 +815,7 @@
     }
   }
 
+  /* ══ SKILLS PAGE ══ */
   function renderCapabilityMatrix() {
     const matrixTableEl = document.getElementById('capability-matrix');
     if (!matrixTableEl) return;
@@ -953,12 +903,12 @@
         return `
           <button
             type="button"
-            class="arch-sys-pill other-skills-filter-btn${isActive ? ' is-selected' : ''}"
+            class="filter-pill${isActive ? ' is-active' : ''}"
             data-other-skill-group="${escapeHtml(grp.id)}"
             aria-pressed="${isActive ? 'true' : 'false'}"
           >
             <span>${escapeHtml(grp.label)}</span>
-            <span class="filter-count">${count}</span>
+            <span class="filter-pill-count">${count}</span>
           </button>
         `;
       })
@@ -969,10 +919,24 @@
     const gridEl = document.getElementById('other-skills-grid');
     if (!gridEl || !DATA.otherSkills) return;
 
-    const visibleItems =
-      activeOtherSkillGroup === 'all'
-        ? DATA.otherSkills
-        : DATA.otherSkills.filter((item) => item.group === activeOtherSkillGroup);
+    const q = otherSkillsSearchQuery.trim().toLowerCase();
+    const visibleItems = DATA.otherSkills.filter((item) => {
+      const groupMatch = activeOtherSkillGroup === 'all' || item.group === activeOtherSkillGroup;
+      if (!groupMatch) return false;
+      if (!q) return true;
+      const hay = `${item.kicker} ${item.title} ${item.summary} ${item.tags.join(' ')}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (!visibleItems.length) {
+      gridEl.innerHTML = `
+        <div class="skills-empty-state">
+          <p>No skills matched “<strong>${escapeHtml(otherSkillsSearchQuery)}</strong>”.</p>
+          <button type="button" class="btn-secondary" data-reset-other-skills>Reset Filters</button>
+        </div>
+      `;
+      return;
+    }
 
     const revealClass = useReveal ? ' reveal' : '';
 
@@ -981,8 +945,8 @@
         (item) => `
           <article id="other-skill-${escapeHtml(item.id)}" class="other-skill-card${revealClass}" data-accent="${escapeHtml(item.accent)}">
             <div class="thought-subcard-kicker">${escapeHtml(item.kicker)}</div>
-            <h3 class="card-title">${escapeHtml(item.title)}</h3>
-            <p class="card-summary">${escapeHtml(item.summary)}</p>
+            <h3 class="other-skill-title">${escapeHtml(item.title)}</h3>
+            <p class="other-skill-summary">${escapeHtml(item.summary)}</p>
             <div class="skill-chips">
               ${item.tags.map((tag) => `<span class="skill-chip">${escapeHtml(tag)}</span>`).join('')}
             </div>
@@ -1000,8 +964,8 @@
       ? `
           <article class="other-skill-card reveal" data-accent="data">
             <div class="thought-subcard-kicker">Spoken &amp; Written Languages</div>
-            <h3 class="card-title">Bilingual Communication</h3>
-            <p class="card-summary">Clear written and verbal communication across English and Spanish, plus foundational French.</p>
+            <h3 class="other-skill-title">Bilingual Communication</h3>
+            <p class="other-skill-summary">Clear written and verbal communication across English and Spanish, plus foundational French.</p>
             <ul class="languages-list">
               ${DATA.languages
                 .map(
@@ -1026,8 +990,8 @@
       ? `
           <article class="other-skill-card reveal" data-accent="game">
             <div class="thought-subcard-kicker">${escapeHtml(interests.kicker)}</div>
-            <h3 class="card-title">${escapeHtml(interests.title)}</h3>
-            <p class="card-summary">${escapeHtml(interests.summary)}</p>
+            <h3 class="other-skill-title">${escapeHtml(interests.title)}</h3>
+            <p class="other-skill-summary">${escapeHtml(interests.summary)}</p>
             <div class="skill-chips">
               ${interests.tags.map((tag) => `<span class="skill-chip">${escapeHtml(tag)}</span>`).join('')}
             </div>
@@ -1038,11 +1002,41 @@
     gridEl.innerHTML = `${languagesCard}${interestsCard}`;
   }
 
+  function renderAiStrategySkills() {
+    const gridEl = document.getElementById('ai-strategy-grid');
+    if (!gridEl || !DATA.aiStrategySkills) return;
+
+    gridEl.innerHTML = DATA.aiStrategySkills
+      .map(
+        (item) => `
+          <article id="ai-strategy-${escapeHtml(item.id)}" class="ai-strategy-card reveal" data-accent="${escapeHtml(item.accent)}">
+            <div class="thought-subcard-kicker">${escapeHtml(item.kicker)}</div>
+            <h3 class="ai-strategy-title">${escapeHtml(item.title)}</h3>
+            <p class="other-skill-summary">${escapeHtml(item.summary)}</p>
+            <div class="skill-chips">
+              ${item.tags.map((tag) => `<span class="skill-chip">${escapeHtml(tag)}</span>`).join('')}
+            </div>
+          </article>
+        `
+      )
+      .join('');
+  }
+
   function renderSkillsPage() {
+    renderAiStrategySkills();
     renderCapabilityMatrix();
     renderOtherSkillsFilters();
     renderOtherSkills(true);
     renderLanguagesAndInterests();
+    wireStickySubnavScrollSpy('data-section-subnav-target');
+
+    const searchInput = document.getElementById('other-skills-search');
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        otherSkillsSearchQuery = searchInput.value || '';
+        renderOtherSkills(false);
+      });
+    }
 
     const params = new URLSearchParams(window.location.search);
     const requestedSkill = params.get('skill');
@@ -1067,7 +1061,7 @@
     }
   }
 
-  /* ══ PAGE 6: THOUGHTS ON AI ══ */
+  /* ══ THOUGHTS ON AI PAGE ══ */
   function renderThoughtSubBlock(topic) {
     if (topic.terminologyShift && topic.terminologyShift.length) {
       return `
@@ -1155,7 +1149,10 @@
     const pipelineHtml = stages
       .map((st, idx) => {
         const isSelected = !showAllEvolutionStages && st.id === selected.id;
-        const conduit = idx < stages.length - 1 ? `<div class="arch-conduit" aria-hidden="true"></div>` : '';
+        const connector =
+          idx < stages.length - 1
+            ? `<div class="arch-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></div>`
+            : '';
         return `
           <button
             type="button"
@@ -1167,7 +1164,7 @@
             <span class="arch-node-title">${escapeHtml(st.title)}</span>
             <span class="arch-node-tech">${escapeHtml(st.shortSub)}</span>
           </button>
-          ${conduit}
+          ${connector}
         `;
       })
       .join('');
@@ -1186,15 +1183,15 @@
                   </div>
                   <div class="evolution-detail-grid">
                     <div class="evo-panel">
-                      <span class="plain-label">In Plain English</span>
+                      <span class="eyebrow-label">Core Idea</span>
                       <p>${escapeHtml(st.plainEnglish)}</p>
                     </div>
                     <div class="evo-panel">
-                      <span class="plain-label">Under the Hood</span>
+                      <span class="eyebrow-label">Under the Hood</span>
                       <p>${escapeHtml(st.technical)}</p>
                     </div>
                     <div class="evo-panel evo-panel--take">
-                      <span class="plain-label">My Take</span>
+                      <span class="eyebrow-label">My Take</span>
                       <p>${escapeHtml(st.takeaway)}</p>
                     </div>
                   </div>
@@ -1213,15 +1210,15 @@
           </div>
           <div class="evolution-detail-grid">
             <div class="evo-panel">
-              <span class="plain-label">In Plain English</span>
+              <span class="eyebrow-label">Core Idea</span>
               <p>${escapeHtml(selected.plainEnglish)}</p>
             </div>
             <div class="evo-panel">
-              <span class="plain-label">Under the Hood</span>
+              <span class="eyebrow-label">Under the Hood</span>
               <p>${escapeHtml(selected.technical)}</p>
             </div>
             <div class="evo-panel evo-panel--take">
-              <span class="plain-label">My Take</span>
+              <span class="eyebrow-label">My Take</span>
               <p>${escapeHtml(selected.takeaway)}</p>
             </div>
           </div>
@@ -1230,8 +1227,8 @@
 
     bodyEl.innerHTML = `
       <div class="evolution-topbar">
-        <span class="skill-group-name" style="margin-bottom:0;">
-          ${showAllEvolutionStages ? 'Showing all 5 eras side by side' : 'Click any era to inspect in plain English & under the hood'}
+        <span class="eyebrow-label">
+          ${showAllEvolutionStages ? 'Showing all 5 eras side by side' : 'Select any era to inspect the core shift, mechanics, and perspective'}
         </span>
         <button
           type="button"
@@ -1247,39 +1244,6 @@
       </div>
       ${detailHtml}
     `;
-  }
-
-  function renderEvolutionSection() {
-    const evoRoot = document.getElementById('thoughts-evolution-root');
-    const thoughts = DATA.aiThoughts;
-    if (!evoRoot || !thoughts || !thoughts.evolutionTopic) return;
-
-    const evo = thoughts.evolutionTopic;
-    evoRoot.innerHTML = `
-      <div class="section-header reveal" style="margin-bottom:1.5rem;">
-        <div>
-          <div class="section-kicker" style="color: var(--accent-game);">TOPIC ${escapeHtml(evo.num)} · ${escapeHtml(evo.kicker)}</div>
-          <h2 class="section-title">Understanding the <span class="serif-italic">History of AI</span></h2>
-        </div>
-        <p class="section-desc">${escapeHtml(evo.preview)}</p>
-      </div>
-
-      <article class="thought-card reveal" data-accent="${escapeHtml(evo.accent)}" style="margin-bottom:1.65rem;">
-        <div class="plain-english-box">
-          <span class="plain-label">In Plain English</span>
-          <p class="plain-text">${escapeHtml(evo.tldr)}</p>
-        </div>
-        <div class="thought-prose">
-          ${evo.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
-        </div>
-      </article>
-
-      <div class="evolution-card reveal">
-        <div id="evolution-card-body" class="evolution-card-body"></div>
-      </div>
-    `;
-
-    renderEvolutionInteractiveBody();
   }
 
   function wireThoughtsScrollSpy() {
@@ -1343,11 +1307,13 @@
     const topicsRoot = document.getElementById('thoughts-topics-root');
     if (topicsRoot) {
       const allTopics = [...thoughts.topics, thoughts.evolutionTopic];
+      const evo = thoughts.evolutionTopic;
+
       topicsRoot.innerHTML = `
         <div class="thoughts-layout">
           <aside class="thoughts-toc" aria-label="Thoughts on AI topics">
-            <div class="thoughts-toc-card">
-              <div class="skill-group-name">Topics (${allTopics.length})</div>
+            <div class="thoughts-toc-rail">
+              <div class="eyebrow-label" style="margin-bottom:0.65rem;">Topics (${allTopics.length})</div>
               <nav class="thoughts-toc-list">
                 ${allTopics
                   .map(
@@ -1365,10 +1331,10 @@
                   .join('')}
               </nav>
               <div class="thoughts-toc-pulse">
-                <div class="skill-group-name" style="margin-bottom:0.45rem;">Current AI Radar</div>
-                <div class="toc-radar-row"><span>Current</span><strong>Neon &amp; Astra</strong></div>
+                <div class="eyebrow-label" style="margin-bottom:0.5rem;">Current AI Radar</div>
+                <div class="toc-radar-row"><span>Current</span><strong>Opus 5.6, Neon &amp; Astra</strong></div>
                 <div class="toc-radar-row"><span>Recent Past</span><strong>Opus 5.5 &amp; DeepSeek-V4.1-Flash-1017</strong></div>
-                <div class="toc-radar-row"><span>Watching</span><strong>Opus 5.6</strong></div>
+                <div class="toc-radar-row"><span>Watching</span><strong>Gemini Neon-2 / Cobalt &amp; GPT ADA</strong></div>
               </div>
             </div>
           </aside>
@@ -1380,18 +1346,17 @@
                   <article
                     id="topic-${escapeHtml(topic.id)}"
                     data-thought-section="${escapeHtml(topic.id)}"
-                    class="thought-card reveal"
+                    class="thought-entry reveal"
                     data-accent="${escapeHtml(topic.accent)}"
                   >
-                    <div class="thought-card-head">
+                    <div class="thought-entry-head">
                       <span class="thought-num">${escapeHtml(topic.num)}</span>
-                      <span class="sys-pill" data-cat="${escapeHtml(topic.accent === 'game' ? 'gamedev' : topic.accent)}">${escapeHtml(topic.kicker)}</span>
+                      <span class="cat-badge" data-cat="${escapeHtml(topic.accent === 'game' ? 'gamedev' : topic.accent)}">
+                        <i aria-hidden="true"></i>
+                        <span>${escapeHtml(topic.kicker)}</span>
+                      </span>
                     </div>
                     <h2 class="thought-title">${escapeHtml(topic.title)}</h2>
-                    <div class="plain-english-box">
-                      <span class="plain-label">In Plain English</span>
-                      <p class="plain-text">${escapeHtml(topic.tldr)}</p>
-                    </div>
                     <div class="thought-prose">
                       ${topic.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
                     </div>
@@ -1411,12 +1376,34 @@
                 `
               )
               .join('')}
+
+            <article
+              id="topic-ai-evolution"
+              data-thought-section="ai-evolution"
+              class="thought-entry reveal"
+              data-accent="${escapeHtml(evo.accent)}"
+            >
+              <div class="thought-entry-head">
+                <span class="thought-num">${escapeHtml(evo.num)}</span>
+                <span class="cat-badge" data-cat="gamedev">
+                  <i aria-hidden="true"></i>
+                  <span>${escapeHtml(evo.kicker)}</span>
+                </span>
+              </div>
+              <h2 class="thought-title">Understanding the <span class="serif-italic">History of AI</span></h2>
+              <div class="thought-prose">
+                ${evo.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
+              </div>
+              <div class="evolution-card">
+                <div id="evolution-card-body" class="evolution-card-body"></div>
+              </div>
+            </article>
           </div>
         </div>
       `;
     }
 
-    renderEvolutionSection();
+    renderEvolutionInteractiveBody();
     wireThoughtsScrollSpy();
 
     if (window.location.hash) {
@@ -1429,7 +1416,151 @@
     }
   }
 
-  /* ══ CARD MULTI-SHOT GALLERY SWITCHER ══ */
+  /* ══ MEDIA SWITCHERS (VIDEO TABS, MIXED STAGE, GALLERY) ══ */
+  function setVideoTabIndex(stageEl, nextIdx) {
+    if (!stageEl) return;
+    const project = DATA.projects.find((p) => p.id === stageEl.dataset.videoTabsProject);
+    const clips = project && project.media && project.media.clips;
+    if (!clips || !clips.length) return;
+
+    const safeIdx = ((nextIdx % clips.length) + clips.length) % clips.length;
+    const clip = clips[safeIdx];
+    stageEl.dataset.activeClip = String(safeIdx);
+
+    const viewport = stageEl.querySelector('[data-video-tab-viewport]');
+    const captionEl = stageEl.querySelector('[data-video-tab-caption]');
+    const toggleBtn = stageEl.querySelector('[data-video-tab-toggle]');
+    const replayBtn = stageEl.querySelector('[data-video-tab-replay]');
+    const oldVideo = viewport && viewport.querySelector('video');
+    if (oldVideo && !oldVideo.paused) oldVideo.pause();
+
+    if (captionEl) {
+      captionEl.textContent = clip.label;
+      captionEl.title = clip.label;
+    }
+    if (toggleBtn) {
+      toggleBtn.dataset.toggleVideo = clip.id;
+      toggleBtn.textContent = 'Play';
+      toggleBtn.setAttribute('aria-label', `Play or pause ${clip.label}`);
+    }
+    if (replayBtn) {
+      replayBtn.dataset.replayVideo = clip.id;
+      replayBtn.setAttribute('aria-label', `Replay ${clip.label}`);
+    }
+
+    if (viewport) {
+      viewport.innerHTML = `
+        <video
+          id="video-${escapeHtml(clip.id)}"
+          data-autoplay-once="true"
+          muted
+          playsinline
+          preload="metadata"
+          poster="${escapeHtml(clip.posterSrc)}"
+          aria-label="${escapeHtml(project.title)} — ${escapeHtml(clip.label)}"
+        >
+          <source src="${escapeHtml(clip.videoSrc)}" type="video/mp4" />
+        </video>
+        <span class="media-status-badge" id="vbadge-${escapeHtml(clip.id)}">HD · Click Play</span>
+        <button
+          type="button"
+          class="media-expand-btn"
+          data-video-tab-expand
+          data-lightbox-type="video"
+          data-lightbox-src="${escapeHtml(clip.videoSrc)}"
+          data-lightbox-poster="${escapeHtml(clip.posterSrc)}"
+          data-lightbox-title="${escapeHtml(project.title + ' — ' + clip.label)}"
+          data-lightbox-live="${escapeHtml(project.liveUrl)}"
+          aria-label="Expand ${escapeHtml(clip.label)} in theater view"
+        >
+          Expand HD ⤢
+        </button>
+      `;
+      const newVideo = viewport.querySelector('video');
+      if (newVideo) {
+        wireVideoElement(newVideo);
+        newVideo.dataset.playedOnce = 'true';
+        newVideo.play().catch(() => {});
+        updateVideoControls(newVideo);
+      }
+    }
+
+    stageEl.querySelectorAll('[data-video-tab-idx]').forEach((btn) => {
+      const match = Number(btn.dataset.videoTabIdx) === safeIdx;
+      btn.classList.toggle('is-active', match);
+      btn.setAttribute('aria-selected', match ? 'true' : 'false');
+    });
+  }
+
+  function setMixedStageMode(stageEl, mode, imgIdx = 0) {
+    if (!stageEl) return;
+    const project = DATA.projects.find((p) => p.id === stageEl.dataset.mixedStageProject);
+    const media = project && project.media;
+    if (!media) return;
+
+    const video = media.video;
+    const images = media.images || [];
+    const videoPane = stageEl.querySelector('[data-mixed-video-pane]');
+    const galleryPane = stageEl.querySelector('[data-mixed-gallery-pane]');
+    const videoControls = stageEl.querySelector('[data-mixed-video-controls]');
+    const galleryControls = stageEl.querySelector('[data-mixed-gallery-controls]');
+    const captionEl = stageEl.querySelector('[data-mixed-caption]');
+    const videoEl = videoPane && videoPane.querySelector('video');
+
+    if (mode === 'image' && images.length) {
+      const safeIdx = ((imgIdx % images.length) + images.length) % images.length;
+      const imgData = images[safeIdx];
+      stageEl.dataset.mixedActive = 'image';
+      stageEl.dataset.mixedImgIndex = String(safeIdx);
+
+      if (videoEl && !videoEl.paused) videoEl.pause();
+      if (videoPane) videoPane.hidden = true;
+      if (galleryPane) {
+        galleryPane.hidden = false;
+        galleryPane.dataset.lightboxIndex = String(safeIdx);
+      }
+      if (videoControls) videoControls.hidden = true;
+      if (galleryControls) galleryControls.hidden = false;
+
+      const mainImg = stageEl.querySelector('[data-mixed-gallery-img]');
+      const badgeEl = stageEl.querySelector('[data-mixed-gallery-badge]');
+      if (mainImg) {
+        mainImg.src = imgData.src;
+        mainImg.alt = `${project.title} — ${imgData.label}`;
+      }
+      if (badgeEl) {
+        badgeEl.textContent = `${safeIdx + 1} / ${images.length} · ${imgData.shortLabel}`;
+      }
+      if (captionEl) {
+        captionEl.textContent = imgData.label;
+        captionEl.title = imgData.label;
+      }
+
+      stageEl.querySelectorAll('[data-mixed-tab]').forEach((btn) => {
+        const isMatch =
+          btn.dataset.mixedTab === 'image' && Number(btn.dataset.mixedImgIdx) === safeIdx;
+        btn.classList.toggle('is-active', isMatch);
+        btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      });
+    } else if (video) {
+      stageEl.dataset.mixedActive = 'video';
+      if (galleryPane) galleryPane.hidden = true;
+      if (videoPane) videoPane.hidden = false;
+      if (galleryControls) galleryControls.hidden = true;
+      if (videoControls) videoControls.hidden = false;
+      if (captionEl) {
+        captionEl.textContent = video.label;
+        captionEl.title = video.label;
+      }
+
+      stageEl.querySelectorAll('[data-mixed-tab]').forEach((btn) => {
+        const isMatch = btn.dataset.mixedTab === 'video';
+        btn.classList.toggle('is-active', isMatch);
+        btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      });
+    }
+  }
+
   function setGalleryIndex(stackEl, nextIdx) {
     if (!stackEl) return;
     const project = DATA.projects.find((p) => p.id === stackEl.dataset.galleryProject);
@@ -1565,26 +1696,27 @@
   /* ══ CROSS-PAGE COMMAND PALETTE (CMD+K) ══ */
   function buildCommandItems(query) {
     const q = (query || '').trim().toLowerCase();
-    const items = [];
+    if (!cmdItemsIndexCache) {
+      const items = [];
 
-    DATA.pages.forEach((pg) => {
-      items.push({
-        kind: 'Page',
-        title: `Go to ${pg.label}`,
-        sub: pg.url.replace('./', '/'),
-        search: `page go to ${pg.label}`.toLowerCase(),
-        run: () => {
-          window.location.href = pg.url;
-        },
+      DATA.pages.forEach((pg) => {
+        items.push({
+          kind: 'Page',
+          title: `Go to ${pg.label}`,
+          sub: pg.url.replace('./', '/'),
+          search: `page go to overview ${pg.label}`.toLowerCase(),
+          run: () => {
+            window.location.href = pg.url;
+          },
+        });
       });
-    });
 
     DATA.projects.forEach((p) => {
       items.push({
-        kind: 'Project',
+        kind: 'Case Study',
         title: p.title,
         sub: p.plainShortDesc || p.badge,
-        search: `${p.title} ${p.shortTitle || ''} ${p.plainShortDesc || ''} ${p.code} ${p.badge} ${p.liveHost} ${p.skills.join(' ')} ${(p.skillGroups || []).flatMap((g) => g.items).join(' ')} ${p.originNote || ''}`.toLowerCase(),
+        search: `project case study portfolio ${p.title} ${p.shortTitle || ''} ${p.plainShortDesc || ''} ${p.code} ${p.badge} ${p.liveHost} ${p.skills.join(' ')} ${(p.skillGroups || []).flatMap((g) => g.items).join(' ')} ${p.originNote || ''}`.toLowerCase(),
         run: () => {
           window.location.href = getProjectUrl(p);
         },
@@ -1642,7 +1774,7 @@
         const provenNames = row.provenBy
           .map((code) => {
             const proj = DATA.projects.find((item) => item.code === code);
-            return proj ? (proj.shortTitle || proj.title) : code;
+            return proj ? proj.shortTitle || proj.title : code;
           })
           .join(', ');
         row.skills.forEach((skill) => {
@@ -1666,13 +1798,31 @@
       });
     }
 
+    if (DATA.aiStrategySkills) {
+      DATA.aiStrategySkills.forEach((item) => {
+        items.push({
+          kind: 'AI Strategy',
+          title: `AI Strategy: ${item.title}`,
+          sub: item.summary.slice(0, 72) + (item.summary.length > 72 ? '...' : ''),
+          search: `ai fluency economics communication strategy ${item.kicker} ${item.title} ${item.summary} ${item.tags.join(' ')}`.toLowerCase(),
+          run: () => {
+            if (currentPage === 'skills') {
+              document.getElementById(`ai-strategy-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+              window.location.href = `./skills.html#ai-strategy-${encodeURIComponent(item.id)}`;
+            }
+          },
+        });
+      });
+    }
+
     if (DATA.otherSkills) {
       DATA.otherSkills.forEach((item) => {
         items.push({
-          kind: 'Skill',
-          title: `Other Skills: ${item.title}`,
+          kind: 'Capability',
+          title: `Capability: ${item.title}`,
           sub: item.summary.slice(0, 72) + (item.summary.length > 72 ? '...' : ''),
-          search: `other skills ${item.group || ''} ${item.kicker} ${item.title} ${item.summary} ${item.tags.join(' ')}`.toLowerCase(),
+          search: `capability skills ${item.group || ''} ${item.kicker} ${item.title} ${item.summary} ${item.tags.join(' ')}`.toLowerCase(),
           run: () => {
             if (currentPage === 'skills') {
               if (activeOtherSkillGroup !== 'all' && activeOtherSkillGroup !== item.group) {
@@ -1726,8 +1876,8 @@
       {
         kind: 'Action',
         title: 'Replay Animated Intro',
-        sub: 'Trigger the opaque 24h gated slogan intro',
-        search: 'replay intro slogan animation',
+        sub: 'Play the architectural slogan intro',
+        search: 'replay play intro slogan animation',
         run: () => window.Portfolio.Intro && window.Portfolio.Intro.play(),
       },
       {
@@ -1739,13 +1889,31 @@
       }
     );
 
-    if (!q) return items;
-    return items.filter((item) => item.search.includes(q));
+      cmdItemsIndexCache = items;
+    }
+
+    if (!q) return cmdItemsIndexCache;
+    return cmdItemsIndexCache.filter((item) => item.search.includes(q));
+  }
+
+  function updateCmdSelection(nextIdx) {
+    if (!cmdResults || !cmdMatchesCache.length) return;
+    const total = cmdMatchesCache.length;
+    cmdSelectedIdx = ((nextIdx % total) + total) % total;
+    const els = cmdResults.querySelectorAll('[data-cmd-idx]');
+    els.forEach((el, idx) => {
+      const active = idx === cmdSelectedIdx;
+      el.classList.toggle('is-selected', active);
+      if (active) el.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   function renderCmdResults(query) {
     if (!cmdResults) return;
     const matches = buildCommandItems(query);
+    cmdMatchesCache = matches;
+    cmdSelectedIdx = 0;
+
     if (!matches.length) {
       cmdResults.innerHTML = `<div class="cmd-item"><span class="cmd-item-sub">No matching pages, systems, or skills.</span></div>`;
       return;
@@ -1778,6 +1946,7 @@
     if (!cmdBackdrop || !cmdInput) return;
     cmdBackdrop.classList.add('is-open');
     cmdBackdrop.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('modal-open');
     cmdInput.value = '';
     renderCmdResults('');
     window.setTimeout(() => cmdInput.focus(), 20);
@@ -1787,11 +1956,14 @@
     if (!cmdBackdrop) return;
     cmdBackdrop.classList.remove('is-open');
     cmdBackdrop.setAttribute('aria-hidden', 'true');
+    if (!lightboxBackdrop || !lightboxBackdrop.classList.contains('is-open')) {
+      document.documentElement.classList.remove('modal-open');
+    }
   }
 
   /* ══ SCROLL REVEAL & METRICS COUNT-UP ══ */
   function wireAnimations() {
-    const revealEls = document.querySelectorAll('.reveal');
+    const revealEls = Array.from(document.querySelectorAll('.reveal'));
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver(
         (entries) => {
@@ -1802,9 +1974,19 @@
             }
           });
         },
-        { threshold: 0.08 }
+        { threshold: 0.02, rootMargin: '0px 0px -24px 0px' }
       );
       revealEls.forEach((el) => io.observe(el));
+
+      window.setTimeout(() => {
+        revealEls.forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < window.innerHeight + 60) {
+            el.classList.add('is-visible');
+            io.unobserve(el);
+          }
+        });
+      }, 180);
     } else {
       revealEls.forEach((el) => el.classList.add('is-visible'));
     }
@@ -1815,7 +1997,7 @@
         const target = Number(el.dataset.countTo);
         const suffix = el.dataset.countSuffix || '';
         const pad = Number(el.dataset.countPad) || 0;
-        const duration = 1100;
+        const duration = 900;
         const start = performance.now();
         function step(now) {
           const p = Math.min(1, (now - start) / duration);
@@ -1833,6 +2015,14 @@
   /* ══ GLOBAL EVENT WIRING ══ */
   function wireEvents() {
     document.addEventListener('click', (e) => {
+      const projectFilterBtn = e.target.closest('[data-project-filter]');
+      if (projectFilterBtn) {
+        activeProjectCategory = projectFilterBtn.dataset.projectFilter;
+        renderHomeProjectsFilterBar();
+        renderHomeProjectsGrid(false);
+        return;
+      }
+
       const toggleVideoBtn = e.target.closest('[data-toggle-video]');
       if (toggleVideoBtn) {
         const v = document.getElementById(`video-${toggleVideoBtn.dataset.toggleVideo}`);
@@ -1855,9 +2045,48 @@
         return;
       }
 
+      const videoTabBtn = e.target.closest('[data-video-tab-idx]');
+      if (videoTabBtn) {
+        const stage = videoTabBtn.closest('[data-video-tabs-project]');
+        setVideoTabIndex(stage, Number(videoTabBtn.dataset.videoTabIdx));
+        return;
+      }
+
+      const mixedTabBtn = e.target.closest('[data-mixed-tab]');
+      if (mixedTabBtn) {
+        const stage = mixedTabBtn.closest('[data-mixed-stage-project]');
+        setMixedStageMode(
+          stage,
+          mixedTabBtn.dataset.mixedTab,
+          Number(mixedTabBtn.dataset.mixedImgIdx) || 0
+        );
+        return;
+      }
+
+      const mixedStepBtn = e.target.closest('[data-mixed-step]');
+      if (mixedStepBtn) {
+        const stage = mixedStepBtn.closest('[data-mixed-stage-project]');
+        if (stage) {
+          const cur = Number(stage.dataset.mixedImgIndex) || 0;
+          setMixedStageMode(stage, 'image', cur + Number(mixedStepBtn.dataset.mixedStep));
+        }
+        return;
+      }
+
       const labPill = e.target.closest('[data-lab-project]');
       if (labPill) {
         window.location.href = getProjectUrl(labPill.dataset.labProject, '#architecture');
+        return;
+      }
+
+      const resetOtherBtn = e.target.closest('[data-reset-other-skills]');
+      if (resetOtherBtn) {
+        activeOtherSkillGroup = 'all';
+        otherSkillsSearchQuery = '';
+        const searchInput = document.getElementById('other-skills-search');
+        if (searchInput) searchInput.value = '';
+        renderOtherSkillsFilters();
+        renderOtherSkills(false);
         return;
       }
 
@@ -1988,11 +2217,39 @@
         else openCmdPalette();
         return;
       }
+
+      if (cmdBackdrop && cmdBackdrop.classList.contains('is-open')) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeCmdPalette();
+          return;
+        }
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          updateCmdSelection(cmdSelectedIdx + 1);
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          updateCmdSelection(cmdSelectedIdx - 1);
+          return;
+        }
+        if (e.key === 'Enter') {
+          const selectedItem = cmdMatchesCache[cmdSelectedIdx];
+          if (selectedItem) {
+            e.preventDefault();
+            closeCmdPalette();
+            selectedItem.run();
+          }
+          return;
+        }
+      }
+
       if (e.key === 'Escape') {
-        if (cmdBackdrop && cmdBackdrop.classList.contains('is-open')) closeCmdPalette();
-        else if (lightboxBackdrop && lightboxBackdrop.classList.contains('is-open')) closeLightbox();
+        if (lightboxBackdrop && lightboxBackdrop.classList.contains('is-open')) closeLightbox();
         return;
       }
+
       if (lightboxBackdrop && lightboxBackdrop.classList.contains('is-open') && currentLightboxGallery) {
         if (e.key === 'ArrowLeft') {
           e.preventDefault();
@@ -2007,105 +2264,20 @@
     });
   }
 
-  function setupTopbarNav() {
-    const wrap = document.querySelector('.topbar-nav-wrap');
-    const nav = wrap && wrap.querySelector('.nav-links');
-    if (!wrap || !nav) return;
-
-    function createScrollCue(dir) {
-      const isRight = dir === 'right';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `nav-scroll-cue nav-scroll-cue--${dir}`;
-      btn.setAttribute('aria-label', isRight ? 'Scroll navigation right' : 'Scroll navigation left');
-      btn.tabIndex = -1;
-      btn.innerHTML = isRight
-        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>'
-        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>';
-      btn.addEventListener('click', () => {
-        nav.scrollBy({ left: isRight ? 160 : -160, behavior: 'smooth' });
-      });
-      return btn;
-    }
-
-    const leftCue = wrap.querySelector('.nav-scroll-cue--left') || createScrollCue('left');
-    const rightCue = wrap.querySelector('.nav-scroll-cue--right') || createScrollCue('right');
-    if (!leftCue.isConnected) wrap.appendChild(leftCue);
-    if (!rightCue.isConnected) wrap.appendChild(rightCue);
-
-    let lastCanLeft = null;
-    let lastCanRight = null;
-    let fadeRaf = null;
-    let resizeRaf = null;
-
-    function updateNavScrollFades() {
-      fadeRaf = null;
-      const maxScroll = nav.scrollWidth - nav.clientWidth;
-      const canLeft = maxScroll > 2 && nav.scrollLeft > 2;
-      const canRight = maxScroll > 2 && nav.scrollLeft < maxScroll - 2;
-
-      if (canLeft !== lastCanLeft) {
-        wrap.classList.toggle('can-scroll-left', canLeft);
-        leftCue.setAttribute('aria-hidden', canLeft ? 'false' : 'true');
-        lastCanLeft = canLeft;
-      }
-      if (canRight !== lastCanRight) {
-        wrap.classList.toggle('can-scroll-right', canRight);
-        rightCue.setAttribute('aria-hidden', canRight ? 'false' : 'true');
-        lastCanRight = canRight;
-      }
-    }
-
-    function scheduleFadeUpdate() {
-      if (fadeRaf !== null) return;
-      fadeRaf = window.requestAnimationFrame(updateNavScrollFades);
-    }
-
-    function centerActiveNavLink() {
-      const active = nav.querySelector('.nav-link.is-active');
-      if (active && nav.scrollWidth > nav.clientWidth) {
-        nav.scrollLeft = Math.max(0, active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2);
-      }
-      updateNavScrollFades();
-    }
-
-    nav.addEventListener('scroll', scheduleFadeUpdate, { passive: true });
-
-    window.addEventListener(
-      'resize',
-      () => {
-        if (resizeRaf !== null) return;
-        resizeRaf = window.requestAnimationFrame(() => {
-          resizeRaf = null;
-          centerActiveNavLink();
-        });
-      },
-      { passive: true }
-    );
-
-    centerActiveNavLink();
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(centerActiveNavLink).catch(() => {});
-    }
-  }
-
-  function setupProjectSubmenus() {
+  /* ══ GROUPED PORTFOLIO & SKILLS TOPBAR SUBMENUS ══ */
+  function setupNavSubmenus() {
     const panel = document.getElementById('nav-submenu');
     const triggers = Array.from(document.querySelectorAll('[data-nav-menu]'));
     const topbar = document.querySelector('.topbar');
     if (!panel || !triggers.length || !topbar) return;
 
     const activeProjectId = currentPage === 'project' ? document.body.dataset.projectId : null;
-    const activeProject = activeProjectId ? getProjectById(activeProjectId) : null;
-    if (activeProject) {
-      triggers.forEach((btn) => {
-        if (btn.dataset.navMenu === activeProject.category) {
-          btn.classList.add('is-active');
-        }
-      });
+    const projectTrigger = triggers.find((t) => t.dataset.navMenu === 'projects');
+    if (activeProjectId && projectTrigger) {
+      projectTrigger.classList.add('is-active');
     }
 
-    let openMenuCat = null;
+    let openMenuId = null;
     let activeTrigger = null;
     let closeTimer = null;
 
@@ -2116,72 +2288,151 @@
       }
     }
 
-    function positionSubmenu(triggerEl) {
-      if (window.innerWidth <= 1120 || !triggerEl) {
+    function positionSubmenu(triggerEl, maxW) {
+      if (window.innerWidth <= 920 || !triggerEl) {
         panel.style.left = '';
+        panel.style.width = '';
         return;
       }
       const rect = triggerEl.getBoundingClientRect();
-      const panelWidth = Math.min(370, window.innerWidth - 32);
-      const clampedLeft = Math.max(16, Math.min(rect.left, window.innerWidth - panelWidth - 16));
+      const panelWidth = Math.min(maxW, window.innerWidth - 32);
+      const centeredLeft = rect.left + rect.width / 2 - panelWidth / 2;
+      const clampedLeft = Math.max(16, Math.min(centeredLeft, window.innerWidth - panelWidth - 16));
+      panel.style.width = `${Math.round(panelWidth)}px`;
       panel.style.left = `${Math.round(clampedLeft)}px`;
     }
 
     function closeSubmenu() {
       clearCloseTimer();
-      openMenuCat = null;
+      openMenuId = null;
       activeTrigger = null;
       panel.classList.remove('is-open');
       panel.setAttribute('aria-hidden', 'true');
-      triggers.forEach((btn) => btn.setAttribute('aria-expanded', 'false'));
+      triggers.forEach((t) => t.setAttribute('aria-expanded', 'false'));
     }
 
-    function openSubmenu(catId, triggerEl) {
-      clearCloseTimer();
-      const cat = DATA.categories.find((c) => c.id === catId);
-      const projects = DATA.projects.filter((p) => p.category === catId);
-      if (!cat || !projects.length) return;
-
-      openMenuCat = catId;
-      activeTrigger = triggerEl;
-
-      triggers.forEach((btn) => {
-        btn.setAttribute('aria-expanded', btn === triggerEl ? 'true' : 'false');
-      });
-
-      panel.dataset.cat = catId;
-      panel.innerHTML = `
-        <div class="nav-submenu-head">
-          <div>
-            <div class="nav-submenu-kicker">${escapeHtml(cat.kicker)}</div>
-            <div class="nav-submenu-title">${escapeHtml(cat.shortLabel)}</div>
-          </div>
-          <span class="nav-submenu-count">${projects.length} ${projects.length === 1 ? 'Page' : 'Pages'}</span>
-        </div>
-        <div class="nav-submenu-list">
-          ${projects
-            .map((p) => {
-              const isCur = p.id === activeProjectId;
+    function renderPortfolioSubmenu() {
+      return `
+        <div class="nav-submenu-grid">
+          ${DATA.categories
+            .map((cat) => {
+              const projects = DATA.projects.filter((p) => p.category === cat.id);
               return `
-                <a
-                  href="${escapeHtml(getProjectUrl(p))}"
-                  class="nav-submenu-item${isCur ? ' is-current' : ''}"
-                  ${isCur ? 'aria-current="page"' : ''}
-                >
-                  <span class="nav-submenu-dot" data-cat="${escapeHtml(p.category)}" aria-hidden="true"></span>
-                  <span class="nav-submenu-item-text">
-                    <span class="nav-submenu-item-title">${escapeHtml(p.shortTitle || p.title)}</span>
-                    <span class="nav-submenu-item-sub">${escapeHtml(p.plainShortDesc || p.badge)}</span>
-                  </span>
-                  <span class="nav-submenu-item-end">${isCur ? 'Current' : '→'}</span>
-                </a>
+                <div class="nav-submenu-group">
+                  <div class="nav-submenu-group-head">
+                    <span class="cat-badge" data-cat="${escapeHtml(cat.id)}">
+                      <i aria-hidden="true"></i>
+                      <span>${escapeHtml(cat.shortLabel)}</span>
+                    </span>
+                  </div>
+                  <div class="nav-submenu-list">
+                    ${projects
+                      .map((p) => {
+                        const isCur = p.id === activeProjectId;
+                        return `
+                          <a
+                            href="${escapeHtml(getProjectUrl(p))}"
+                            class="nav-submenu-item${isCur ? ' is-current' : ''}"
+                            ${isCur ? 'aria-current="page"' : ''}
+                          >
+                            <span class="nav-submenu-item-text">
+                              <span class="nav-submenu-item-title">${escapeHtml(p.shortTitle || p.title)}</span>
+                              <span class="nav-submenu-item-sub">${escapeHtml(p.plainShortDesc || p.badge)}</span>
+                            </span>
+                            <span class="nav-submenu-item-end">${isCur ? 'Active' : '→'}</span>
+                          </a>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                </div>
               `;
             })
             .join('')}
         </div>
       `;
+    }
 
-      positionSubmenu(triggerEl);
+    function renderSkillsSubmenu() {
+      const sections = [
+        {
+          num: 'TOP',
+          title: 'Skills & Capabilities Overview',
+          sub: 'Start at the top of the Skills page',
+          href: './skills.html',
+          hash: '',
+        },
+        {
+          num: '01',
+          title: 'AI Fluency, Economics & Communication',
+          sub: 'Model intuition, AI ROI, cost-benefit & cross-functional translation',
+          href: './skills.html#ai-strategy-comms',
+          hash: '#ai-strategy-comms',
+        },
+        {
+          num: '02',
+          title: 'Technical Capabilities, Proven in Production',
+          sub: 'Interactive matrix across all 6 live deployments',
+          href: './skills.html#capabilities',
+          hash: '#capabilities',
+        },
+        {
+          num: '03',
+          title: 'Additional Technical & Domain Experience',
+          sub: '11 cloud, Python, database & enterprise domains with search',
+          href: './skills.html#other-skills',
+          hash: '#other-skills',
+        },
+        {
+          num: '04',
+          title: 'Languages & Areas of Interest',
+          sub: 'Fluent Spanish, elementary French & ongoing exploration',
+          href: './skills.html#languages-interests',
+          hash: '#languages-interests',
+        },
+      ];
+
+      return `
+        <div class="nav-submenu-skills">
+          ${sections
+            .map(
+              (sec) => `
+                <a
+                  href="${escapeHtml(sec.href)}"
+                  class="nav-submenu-item"
+                  data-skills-menu-hash="${escapeHtml(sec.hash)}"
+                >
+                  <span class="nav-submenu-sec-num">${escapeHtml(sec.num)}</span>
+                  <span class="nav-submenu-item-text">
+                    <span class="nav-submenu-item-title">${escapeHtml(sec.title)}</span>
+                    <span class="nav-submenu-item-sub">${escapeHtml(sec.sub)}</span>
+                  </span>
+                  <span class="nav-submenu-item-end">→</span>
+                </a>
+              `
+            )
+            .join('')}
+        </div>
+      `;
+    }
+
+    function openSubmenu(menuId, triggerEl) {
+      clearCloseTimer();
+      openMenuId = menuId;
+      activeTrigger = triggerEl;
+
+      triggers.forEach((t) => {
+        t.setAttribute('aria-expanded', t === triggerEl ? 'true' : 'false');
+      });
+
+      if (menuId === 'skills') {
+        panel.innerHTML = renderSkillsSubmenu();
+        positionSubmenu(triggerEl, 460);
+      } else {
+        panel.innerHTML = renderPortfolioSubmenu();
+        positionSubmenu(triggerEl, 720);
+      }
+
       panel.classList.add('is-open');
       panel.setAttribute('aria-hidden', 'false');
     }
@@ -2192,36 +2443,54 @@
     }
 
     const canHover = () =>
-      window.innerWidth > 1120 && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      window.innerWidth > 920 && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-    triggers.forEach((btn) => {
-      btn.addEventListener('click', (e) => {
+    triggers.forEach((trigger) => {
+      trigger.addEventListener('click', (e) => {
         e.stopPropagation();
-        const catId = btn.dataset.navMenu;
-        if (openMenuCat === catId) closeSubmenu();
-        else openSubmenu(catId, btn);
+        const menuId = trigger.dataset.navMenu;
+        if (openMenuId === menuId) closeSubmenu();
+        else openSubmenu(menuId, trigger);
       });
 
-      btn.addEventListener('mouseenter', () => {
+      trigger.addEventListener('mouseenter', () => {
         if (!canHover()) return;
-        openSubmenu(btn.dataset.navMenu, btn);
+        openSubmenu(trigger.dataset.navMenu, trigger);
       });
 
-      btn.addEventListener('mouseleave', () => {
+      trigger.addEventListener('mouseleave', () => {
         if (!canHover()) return;
         scheduleClose();
       });
 
-      btn.addEventListener('keydown', (e) => {
+      trigger.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowDown') {
           e.preventDefault();
-          if (openMenuCat !== btn.dataset.navMenu) {
-            openSubmenu(btn.dataset.navMenu, btn);
-          }
+          const menuId = trigger.dataset.navMenu;
+          if (openMenuId !== menuId) openSubmenu(menuId, trigger);
           const firstLink = panel.querySelector('.nav-submenu-item');
           if (firstLink) firstLink.focus();
         }
       });
+    });
+
+    panel.addEventListener('click', (e) => {
+      const link = e.target.closest('[data-skills-menu-hash]');
+      if (!link) return;
+      closeSubmenu();
+      if (currentPage === 'skills') {
+        const hash = link.dataset.skillsMenuHash;
+        if (!hash) {
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          const targetEl = document.getElementById(hash.slice(1));
+          if (targetEl) {
+            e.preventDefault();
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+      }
     });
 
     panel.addEventListener('mouseenter', () => {
@@ -2235,12 +2504,12 @@
     });
 
     document.addEventListener('click', (e) => {
-      if (!openMenuCat) return;
+      if (!openMenuId) return;
       if (!topbar.contains(e.target)) closeSubmenu();
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && openMenuCat) {
+      if (e.key === 'Escape' && openMenuId) {
         const triggerToFocus = activeTrigger;
         closeSubmenu();
         if (triggerToFocus) triggerToFocus.focus();
@@ -2250,9 +2519,8 @@
     window.addEventListener(
       'resize',
       () => {
-        if (!openMenuCat) return;
-        if (window.innerWidth <= 1120) panel.style.left = '';
-        else positionSubmenu(activeTrigger);
+        if (!openMenuId) return;
+        positionSubmenu(activeTrigger, openMenuId === 'skills' ? 460 : 720);
       },
       { passive: true }
     );
@@ -2264,9 +2532,7 @@
   else if (currentPage === 'skills') renderSkillsPage();
   else if (currentPage === 'thoughts') renderThoughtsPage();
 
-  setupTopbarNav();
-  setupProjectSubmenus();
-
+  setupNavSubmenus();
   wireAnimations();
   wireNonLoopingVideos();
   wireEvents();

@@ -6,14 +6,14 @@
   const DATA = {
     profile: {
       name: 'Christopher Montes',
-      role: 'AI Builder & Communicator',
+      role: 'Applied AI · Data & Software',
       slogan: 'Intelligence, engineered to ship.',
       email: 'chrismontes22@outlook.com',
       github: 'https://github.com/chrismontes22',
     },
 
     pages: [
-      { id: 'home', label: 'Home', url: './index.html' },
+      { id: 'home', label: 'Overview', url: './index.html' },
       { id: 'thoughts', label: 'Thoughts on AI', url: './ai-thoughts.html' },
       { id: 'skills', label: 'Skills', url: './skills.html' },
     ],
@@ -1004,69 +1004,81 @@
       },
     ],
 
+    aiStrategySkills: [
+      {
+        id: 'ai-literacy-landscape',
+        kicker: 'AI Literacy & Model Fluency',
+        accent: 'ai',
+        title: 'Frontier AI Fluency, Model Intuition & Ecosystem Tracking',
+        summary:
+          'Tracking AI model releases, developer workflows, and architectural shifts daily—pairing hands-on fluency across Opus 5.6, Neon, Astra, Gemini Helium, Codex, Antigravity, and Claude Code with clear mental models of how modern AI progressed from Transformers to multi-agent systems.',
+        tags: [
+          'Daily AI Ecosystem Tracking',
+          'Opus 5.6 · Neon · Astra · Gemini',
+          'Codex · Antigravity · Claude Code',
+          'Model Selection Intuition',
+          'Transformer-to-Agentic Literacy',
+        ],
+      },
+      {
+        id: 'ai-economics-roi',
+        kicker: 'AI Economics & Business Acumen',
+        accent: 'data',
+        title: 'Model Economics, Cost-Benefit Analysis & AI ROI',
+        summary:
+          'Grounded in economics and applied AI deployments: evaluating latency, accuracy, and token-cost trade-offs across model tiers, weighing hosted LLM APIs against self-hosted or fine-tuned open-source models, optimizing for resource-constrained compute, and modeling unit economics, SaaS metrics (CAC, LTV, churn, payback, MRR, ROAS, ROI), and risk sensitivity.',
+        tags: [
+          'Model Economics & Tier Routing',
+          'API vs. Self-Hosted Trade-Offs',
+          'Cost-Benefit & AI ROI Analysis',
+          'Unit Economics & Pricing Models',
+          'SaaS Metrics (CAC · LTV · ROI)',
+          'Resource-Constrained Compute',
+        ],
+      },
+      {
+        id: 'ai-communication-translation',
+        kicker: 'AI Communication & Enablement',
+        accent: 'ai',
+        title: 'Cross-Functional Translation, Documentation & Storytelling',
+        summary:
+          'Grounded in communication and client-facing delivery: bridging engineering teams, clients, and non-technical decision-makers through stakeholder presentations, user-friendly implementation guides, instructional design, chart and data storytelling, editorial quality checks, client engagement, and bilingual English/Spanish fluency.',
+        tags: [
+          'Cross-Functional Translation',
+          'Stakeholder Presentations',
+          'Technical Documentation & Guides',
+          'Instructional & Learning Design',
+          'Data & Chart Storytelling',
+          'Client Engagement & Service',
+          'Bilingual (English · Spanish)',
+        ],
+      },
+      {
+        id: 'ai-product-governance',
+        kicker: 'AI Product Strategy & Evaluation Judgment',
+        accent: 'game',
+        title: 'Product Strategy, Decision Support & Honest Evaluation',
+        summary:
+          'Scoping practical AI workflows around real user decisions rather than hype—combining weighted decision-support design, roadmap planning and adoption tracking, balancing rapid prototyping against scalability, AI guardrail and risk framing, and statistical skepticism (confidence intervals, leakage audits, and honest uncertainty reporting) in Agile teams.',
+        tags: [
+          'AI Product Strategy & Scoping',
+          'Weighted Decision Support',
+          'Roadmap & Adoption Tracking',
+          'AI Guardrails & Risk Assessment',
+          'Statistical & Claim Evaluation',
+          'Agile Cross-Functional Rollout',
+        ],
+      },
+    ],
+
     otherSkillGroups: [
       { id: 'all', label: 'All' },
       { id: 'ai', label: 'AI & ML' },
       { id: 'engineering', label: 'Engineering & Cloud' },
       { id: 'enterprise', label: 'Enterprise & Data' },
-      { id: 'leadership', label: 'Strategy & Comms' },
     ],
 
     otherSkills: [
-      {
-        id: 'agentic-tools-model-fluency',
-        group: 'ai',
-        kicker: 'AI Tooling & Model Fluency',
-        accent: 'ai',
-        title: 'Codex, Antigravity & Claude Code — Model Selection Intuition',
-        summary:
-          'Hands-on experience working across Codex, Antigravity, and Claude Code, paired with practical judgment for what each model excels at—matching reasoning depth, coding accuracy, latency, and cost to the job at hand.',
-        tags: [
-          'Codex',
-          'Antigravity',
-          'Claude Code',
-          'Model Strengths & Trade-offs',
-          'Agentic Coding Workflows',
-        ],
-      },
-      {
-        id: 'multidisciplinary-communication',
-        group: 'leadership',
-        kicker: 'Communication & Customer Experience',
-        accent: 'ai',
-        title: 'Multidisciplinary Communication, Technical Writing & Client Experience',
-        summary:
-          'Translating complex technical and AI concepts into clear business value for clients, non-technical users, and cross-functional teams—through plain-English explanations, thorough implementation guides, stakeholder presentations, and relationship-first customer engagement.',
-        tags: [
-          'Multidisciplinary',
-          'Plain-English AI Translation',
-          'Technical-to-Everyday Clarity',
-          'Technical Communication (Written & Verbal)',
-          'Technical Documentation & Writing',
-          'Cross-Functional Presentations',
-          'Stakeholder Alignment',
-          'Customer Engagement & Service',
-        ],
-      },
-      {
-        id: 'product-business-strategy',
-        group: 'leadership',
-        kicker: 'Product, Business & Strategy',
-        accent: 'game',
-        title: 'Product Strategy, AI ROI & Technology Leadership',
-        summary:
-          'Balancing technical ambition with business outcomes—evaluating AI ROI and cost-benefit trade-offs, assessing risk, prioritizing user-centric roadmaps in Agile teams, weighing rapid prototyping against scalability, and leading rollout of emerging technologies.',
-        tags: [
-          'Business Acumen & Decision-Making',
-          'Cost-Benefit & AI ROI Evaluation',
-          'Risk Assessment',
-          'Agile Methodologies',
-          'Product Mindset & Prioritization',
-          'Roadmap Planning & Adoption Tracking',
-          'Rapid Prototyping & Scalability',
-          'Technology Leadership',
-        ],
-      },
       {
         id: 'enterprise-ai-llm-compute',
         group: 'ai',
@@ -1296,14 +1308,14 @@
       kicker: 'PERSPECTIVES · FIRST PERSON',
       headline: 'Thoughts on AI',
       intro:
-        'These are my first-person perspectives on where AI is headed, why model quality just hit an inflection point, and what actually matters when building with it—written plainly for both engineers and non-technical teams.',
+        'First-person perspectives on where AI is headed, why model quality just hit an inflection point, and what actually matters when building with it.',
       pullQuote:
         'I have always viewed AI as a defining opportunity to advance your work—the real edge belongs to people who learn how to harness it and explain it clearly. I treated LLMs like the mobile phone from day one (look how far we’ve come from flip phones), and since September the leap in model quality has only just begun.',
       pulseMeta: [
         { label: 'Daily Habit', value: 'AI News & Releases' },
-        { label: 'Currently Using', value: 'Neon & Astra' },
-        { label: 'Excited For', value: 'Opus 5.6' },
-        { label: 'Built For', value: 'Tech & Clear Comms' },
+        { label: 'Currently Using', value: 'Opus 5.6, Neon & Astra' },
+        { label: 'Watching', value: 'Gemini Neon-2 / Cobalt & GPT ADA' },
+        { label: 'Focus', value: 'Applied AI & Economics' },
       ],
       topics: [
         {
@@ -1365,24 +1377,24 @@
           title: 'The Takeoff Is Just Starting',
           accent: 'ai',
           preview:
-            'Since September, model quality has surged—from past work with Opus 5.5 and DeepSeek-V4.1-Flash-1017 to using Neon and Astra today, with Opus 5.6 ahead.',
+            'Since September, model quality has surged—from past work with Opus 5.5 and DeepSeek-V4.1-Flash-1017 to using Opus 5.6, Neon, and Astra today, while watching Gemini Neon-2 / Cobalt and GPT ADA.',
           tldr:
-            'The takeoff is just starting. Since September we have seen a dramatic leap in model quality—and having used Opus 5.5 and DeepSeek-V4.1-Flash-1017 in the past, working daily with Neon and Astra now makes what is coming with Opus 5.6 genuinely exciting.',
+            'The takeoff is just starting. Since September we have seen a dramatic leap in model quality—moving from Opus 5.5 and DeepSeek-V4.1-Flash-1017 to working daily with Opus 5.6, Neon, and Astra today, while watching Gemini Neon-2 / Cobalt and GPT ADA next.',
           paragraphs: [
             'Even after years of steady progress, the takeoff is just starting. Since September, we have seen an extraordinary jump in model quality—not just smoother writing, but far stronger reasoning, cleaner tool use, and much better follow-through on complex work.',
-            'The newest generation of models feels like a step change from where we were even a short time ago. I have used Opus 5.5 and DeepSeek-V4.1-Flash-1017 in the past, currently rely on Neon and Astra in my day-to-day workflow, and am genuinely excited to see what Opus 5.6 unlocks next.',
+            'The newest generation of models feels like a step change from where we were even a short time ago. Having used Opus 5.5 and DeepSeek-V4.1-Flash-1017 in the past, I now rely on Opus 5.6 alongside Neon and Astra in my day-to-day workflow—and I am closely watching the upcoming Gemini Neon-2 / Cobalt and GPT ADA releases.',
             'When capabilities accelerate this quickly in a matter of months, the question shifts from whether AI is capable enough to how thoughtfully we design workflows and products around it.',
           ],
           radarCards: [
             {
               status: 'Currently Using',
-              name: 'Neon',
-              note: 'Part of my active daily workflow for building and reasoning.',
+              name: 'Opus 5.6',
+              note: 'My active frontier reasoning model for complex architecture, coding, and synthesis.',
             },
             {
               status: 'Currently Using',
-              name: 'Astra',
-              note: 'Another core model I rely on across everyday work.',
+              name: 'Neon & Astra',
+              note: 'Core daily models paired alongside Opus 5.6 across everyday building and reasoning.',
             },
             {
               status: 'Used Previously',
@@ -1390,12 +1402,12 @@
               note: 'Used in past work—gave me a firsthand benchmark for how fast frontier quality is climbing.',
             },
             {
-              status: 'Excited For',
-              name: 'Opus 5.6',
-              note: 'Watching closely to see what the next frontier leap unlocks.',
+              status: 'Watching Next',
+              name: 'Gemini Neon-2 / Cobalt & GPT ADA',
+              note: 'Following the newest upcoming Gemini model (Neon-2 / Cobalt) and GPT ADA closely.',
             },
           ],
-          searchTags: 'takeoff september explosion quality neon astra opus 5.5 deepseek deepseek-v4.1-flash-1017 opus 5.6 new models',
+          searchTags: 'takeoff september explosion quality neon astra opus 5.5 deepseek deepseek-v4.1-flash-1017 opus 5.6 neon-2 cobalt gemini gpt ada new models',
         },
         {
           id: 'model-economics',

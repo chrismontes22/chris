@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Skills &amp; Capabilities — Christopher Montes</title>
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="theme-color" content="#fbf9f8" />
+  <meta name="theme-color" content="#f6f8fc" />
   <link
     rel="icon"
-    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%239d2645'/><text x='32' y='41' text-anchor='middle' fill='%23ffffff' font-family='monospace' font-size='24' font-weight='700'>CM</text></svg>"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%231d4ed8'/><text x='32' y='41' text-anchor='middle' fill='%23ffffff' font-family='monospace' font-size='24' font-weight='700'>CM</text></svg>"
   />
 
   <script>
@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
     rel="stylesheet"
   />
 
@@ -42,7 +42,6 @@
 
   <script src="./js/projects-data.js" defer></script>
   <script src="./js/visuals.js" defer></script>
-  <script src="./js/canvas-bg.js" defer></script>
   <script src="./js/intro.js" defer></script>
   <script src="./js/app.js" defer></script>
 </head>
@@ -52,102 +51,115 @@
     <canvas id="intro-canvas" aria-hidden="true"></canvas>
     <button type="button" id="intro-skip-btn" class="intro-skip"><span>Skip</span><kbd>ESC</kbd></button>
     <div class="intro-stage">
-      <div class="intro-kicker"><span class="intro-pulse-dot" aria-hidden="true"></span><span>AI Portfolio &amp; Communication</span></div>
-      <h1 class="intro-slogan"><span class="slogan-mask"><span class="slogan-word slogan-word-1">Intelligence,</span></span> <span class="slogan-mask"><span class="slogan-word slogan-word-2">engineered</span></span> <span class="slogan-mask"><span class="slogan-word slogan-word-3 slogan-italic">to ship.</span></span></h1>
-      <div class="intro-identity"><div class="intro-name">Christopher Montes</div><div class="intro-subrole">AI Builder &amp; Communicator · Practical AI · Data &amp; 3D</div></div>
-      <div class="intro-beacons"><span class="intro-beacon beacon-ai"><i></i>Practical AI</span><span class="intro-beacon beacon-data"><i></i>Data &amp; Insights</span><span class="intro-beacon beacon-game"><i></i>Clear Communication</span></div>
+      <div class="intro-kicker"><span class="intro-pulse-dot" aria-hidden="true"></span><span>Christopher Montes · Portfolio</span></div>
+      <div class="intro-slogan" aria-label="Intelligence, engineered to ship."><span class="slogan-mask"><span class="slogan-word slogan-word-1">Intelligence,</span></span> <span class="slogan-mask"><span class="slogan-word slogan-word-2">engineered</span></span> <span class="slogan-mask"><span class="slogan-word slogan-word-3 slogan-italic">to ship.</span></span></div>
+      <div class="intro-identity"><div class="intro-name">Christopher Montes</div><div class="intro-subrole">Applied AI · Data Systems · Interactive Software</div></div>
+      <div class="intro-beacons"><span class="intro-beacon beacon-ai"><i></i>Applied AI</span><span class="intro-beacon beacon-data"><i></i>Data &amp; Evaluation</span><span class="intro-beacon beacon-game"><i></i>Interactive 3D</span></div>
       <div class="intro-progress-wrap"><div class="intro-progress-track"><div id="intro-progress-fill" class="intro-progress-fill"></div></div><div id="intro-status-sub" class="intro-status-sub">INITIALIZING AI PORTFOLIO</div></div>
     </div>
   </div>
 
-  <div class="ambient-aurora" aria-hidden="true"></div>
-  <canvas id="bg-canvas" aria-hidden="true"></canvas>
-
   <header class="topbar">
     <div class="container topbar-inner">
-      <div class="topbar-top">
-        <a href="./index.html" class="brand-mark">
-          <span class="brand-badge">CM</span>
-          <span>Christopher Montes</span>
-        </a>
-        <div class="nav-actions">
-          <button type="button" id="cmd-open-btn" class="cmd-trigger" aria-label="Quick Jump and Search" aria-haspopup="dialog">
-            <svg class="cmd-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7.5" />
-              <path d="m20 20-3.8-3.8" />
-            </svg>
-            <span class="cmd-label">Quick Jump</span>
-            <kbd>⌘K</kbd>
-          </button>
-        </div>
-      </div>
-      <div class="topbar-nav-wrap">
-        <nav class="nav-links" aria-label="Primary navigation">
-          <a href="./index.html" class="nav-link">Home</a>
-          <button type="button" class="nav-link nav-dropdown-trigger" data-nav-menu="ai" aria-expanded="false" aria-haspopup="true">
-            <span>AI Systems</span>
-            <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-          </button>
-          <button type="button" class="nav-link nav-dropdown-trigger" data-nav-menu="data" aria-expanded="false" aria-haspopup="true">
-            <span>Data Distribution</span>
-            <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-          </button>
-          <button type="button" class="nav-link nav-dropdown-trigger" data-nav-menu="gamedev" aria-expanded="false" aria-haspopup="true">
-            <span>3D Engine</span>
-            <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-          </button>
-          <a href="./ai-thoughts.html" class="nav-link">Thoughts on AI</a>
-          <a href="./skills.html" class="nav-link is-active" aria-current="page">Skills</a>
-        </nav>
+      <a href="./index.html" class="brand-mark">
+        <span class="brand-badge">CM</span>
+        <span>Christopher Montes</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./index.html" class="nav-link">Overview</a>
+        <button type="button" class="nav-link nav-dropdown-trigger" data-nav-menu="projects" aria-expanded="false" aria-haspopup="true">
+          <span>Portfolio</span>
+          <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <a href="./ai-thoughts.html" class="nav-link">Thoughts on AI</a>
+        <button type="button" class="nav-link nav-dropdown-trigger is-active" data-nav-menu="skills" aria-expanded="false" aria-haspopup="true">
+          <span>Skills</span>
+          <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="cmd-open-btn" class="cmd-trigger" aria-label="Search portfolio" aria-haspopup="dialog">
+          <svg class="cmd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7.5" />
+            <path d="m20 20-3.8-3.8" />
+          </svg>
+          <span class="cmd-label">Search</span>
+          <kbd>⌘K</kbd>
+        </button>
       </div>
     </div>
-    <div id="nav-submenu" class="nav-submenu" role="region" aria-label="Project submenu" aria-hidden="true"></div>
+    <div id="nav-submenu" class="nav-submenu" role="region" aria-label="Navigation menu" aria-hidden="true"></div>
   </header>
 
   <main>
     <section class="page-header">
       <div class="container">
         <div class="breadcrumb-row">
-          <a href="./index.html">Home</a> <span>/</span> <span>Skills</span>
+          <a href="./index.html">Overview</a> <span>/</span> <span>Skills</span>
         </div>
-        <div class="section-kicker">SKILLS, CAPABILITIES &amp; WORKING STRENGTHS</div>
-        <h1 class="page-title">Skills &amp; <span class="serif-italic">Working Strengths</span></h1>
-        <p class="section-desc">
-          Clear AI communication, strategy, and hands-on technical capabilities—starting with skills verified across my 6 live projects alongside 14 broader business, cloud, data, and communication domains.
+        <div class="section-kicker">Capabilities &amp; Experience</div>
+        <h1 class="page-title">Skills &amp; <span class="serif-italic">Capabilities</span></h1>
+        <p class="page-desc">
+          AI fluency, model economics, and cross-functional communication alongside technical capabilities proven in live deployments and broader domain experience.
         </p>
-        <nav class="thoughts-pulse-strip" aria-label="Jump to skills section">
-          <a href="#capabilities" class="pulse-pill pulse-pill--link">
-            <span class="pulse-lbl">Verified in Production</span>
-            <span class="pulse-val">4 Pillars · 6 Systems</span>
-          </a>
-          <a href="#other-skills" class="pulse-pill pulse-pill--link">
-            <span class="pulse-lbl">Other Skills &amp; Strengths</span>
-            <span class="pulse-val">14 Domains</span>
-          </a>
-          <a href="#languages-interests" class="pulse-pill pulse-pill--link">
-            <span class="pulse-lbl">Languages &amp; Interests</span>
-            <span class="pulse-val">2 Languages · 4 Topics</span>
-          </a>
-        </nav>
       </div>
     </section>
 
-    <section id="capabilities" class="section-band section-band--rose">
+    <nav class="project-subnav" aria-label="Skills sections">
+      <div class="container project-subnav-inner">
+        <a href="#ai-strategy-comms" class="project-subnav-link is-active" data-section-subnav-target="ai-strategy-comms" aria-current="true">
+          <span class="subnav-num">01</span>
+          <span>AI Fluency &amp; Economics</span>
+        </a>
+        <a href="#capabilities" class="project-subnav-link" data-section-subnav-target="capabilities">
+          <span class="subnav-num">02</span>
+          <span>Production Matrix</span>
+        </a>
+        <a href="#other-skills" class="project-subnav-link" data-section-subnav-target="other-skills">
+          <span class="subnav-num">03</span>
+          <span>Domain Experience</span>
+        </a>
+        <a href="#languages-interests" class="project-subnav-link" data-section-subnav-target="languages-interests">
+          <span class="subnav-num">04</span>
+          <span>Languages &amp; Interests</span>
+        </a>
+      </div>
+    </nav>
+
+    <section id="ai-strategy-comms" class="section-band section-band--subtle">
       <div class="container">
         <div class="section-header reveal">
           <div>
-            <div class="section-kicker">CAPABILITY PROVENANCE</div>
-            <h2 class="section-title">In-Demand Skills, <span class="serif-italic">Verified in Production</span></h2>
+            <div class="section-kicker">Non-Engineering AI Capabilities</div>
+            <h2 class="section-title">AI Fluency, Economics &amp; <span class="serif-italic">Communication</span></h2>
           </div>
           <p class="section-desc">
-            Click any skill tag to see which deployed projects prove it, then click a project pill to jump straight to that project’s page and architecture.
+            Beyond writing code: keeping up with frontier models daily, evaluating model cost-benefit and AI ROI, framing product decisions, and translating complex systems for clients and cross-functional teams.
+          </p>
+        </div>
+
+        <div id="ai-strategy-grid" class="ai-strategy-grid"></div>
+      </div>
+    </section>
+
+    <section id="capabilities" class="section-band">
+      <div class="container">
+        <div class="section-header reveal">
+          <div>
+            <div class="section-kicker">Production Technical Matrix</div>
+            <h2 class="section-title">Technical Capabilities, <span class="serif-italic">Proven in Production</span></h2>
+          </div>
+          <p class="section-desc">
+            Select any capability below to see which live deployments demonstrate it, then open the corresponding case study and architecture breakdown.
           </p>
         </div>
 
         <div id="active-skill-banner" class="active-skill-banner" role="status" aria-live="polite">
-          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-            <span>Systems proving <strong id="active-skill-name" style="font-family:var(--font-mono); color:var(--accent-ai);"></strong>:</span>
-            <span id="active-skill-matches" style="display:inline-flex; flex-wrap:wrap; gap:0.4rem;"></span>
+          <div class="active-skill-banner-info">
+            <span>Deployments proving <strong id="active-skill-name"></strong>:</span>
+            <span id="active-skill-matches" class="active-skill-matches"></span>
           </div>
           <button type="button" id="clear-skill-btn" class="mini-btn">Clear ×</button>
         </div>
@@ -156,28 +168,44 @@
       </div>
     </section>
 
-    <section id="other-skills" class="section-band section-band--mauve">
+    <section id="other-skills" class="section-band section-band--subtle">
       <div class="container">
         <div class="section-header reveal">
           <div>
-            <div class="section-kicker">BROADER EXPERIENCE &amp; WORKING STRENGTHS</div>
-            <h2 class="section-title">Other Skills &amp; <span class="serif-italic">Working Strengths</span></h2>
+            <div class="section-kicker">Extended Technical &amp; Domain Breadth</div>
+            <h2 class="section-title">Additional Technical &amp; <span class="serif-italic">Domain Experience</span></h2>
           </div>
           <p class="section-desc">
-            Hands-on engineering, cloud, data, enterprise integration, product strategy, and communication skills from my broader background beyond the 6 live portfolio deployments.
+            Additional engineering, cloud infrastructure, data analytics, enterprise integration, and testing experience from broader client and repository work.
           </p>
         </div>
 
-        <div id="other-skills-filters" class="other-skills-filters" role="group" aria-label="Filter other skills by category"></div>
+        <div class="skills-controls-row">
+          <div id="other-skills-filters" class="other-skills-filters" role="group" aria-label="Filter additional experience by category"></div>
+          <div class="inline-search-wrap">
+            <svg class="inline-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7.5" />
+              <path d="m20 20-3.8-3.8" />
+            </svg>
+            <input
+              type="search"
+              id="other-skills-search"
+              class="inline-search-input"
+              placeholder="Filter by keyword (e.g. AWS, Python, SQL, LangGraph)..."
+              aria-label="Filter skills by keyword"
+            />
+          </div>
+        </div>
+
         <div id="other-skills-grid" class="other-skills-grid"></div>
       </div>
     </section>
 
-    <section id="languages-interests" class="section-band section-band--silk">
+    <section id="languages-interests" class="section-band">
       <div class="container">
         <div class="section-header reveal">
           <div>
-            <div class="section-kicker">LANGUAGES &amp; ONGOING EXPLORATION</div>
+            <div class="section-kicker">Languages &amp; Exploration</div>
             <h2 class="section-title">Languages &amp; <span class="serif-italic">Areas of Interest</span></h2>
           </div>
           <p class="section-desc">
@@ -201,7 +229,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <h2>Christopher Montes</h2>
-        <p>AI Builder &amp; Communicator · Practical AI, Data Storytelling &amp; Interactive Apps</p>
+        <p>Applied AI · Data Systems · Interactive Software</p>
       </div>
       <div class="footer-actions">
         <button type="button" class="btn-primary" data-copy-email>chrismontes22@outlook.com</button>
@@ -212,7 +240,10 @@
 
   <button type="button" id="replay-intro-btn" class="replay-intro-btn" aria-label="Replay Intro">
     <span class="replay-dot" aria-hidden="true"></span>
-    <svg class="replay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
+    <svg class="replay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
     <span>Replay Intro</span>
     <span id="replay-tooltip" class="replay-tooltip">24h intro gated · Click to replay</span>
   </button>
@@ -221,7 +252,7 @@
     <div class="lightbox-card">
       <div class="lightbox-head">
         <h3 id="lightbox-title" class="lightbox-title"></h3>
-        <div style="display:flex; gap:0.5rem; align-items:center;">
+        <div class="lightbox-head-actions">
           <button type="button" id="lightbox-replay-btn" class="mini-btn" style="display:none;">↻ Replay Clip</button>
           <a id="lightbox-live-link" class="mini-btn live" href="#" target="_blank" rel="noopener noreferrer">Open Site ↗</a>
           <button type="button" id="lightbox-close-btn" class="mini-btn">Close ×</button>
@@ -234,10 +265,18 @@
   <div id="cmd-backdrop" class="cmd-backdrop" role="dialog" aria-modal="true" aria-label="Command Palette" aria-hidden="true">
     <div class="cmd-modal">
       <div class="cmd-input-wrap">
-        <span style="color: var(--accent-ai); font-family: var(--font-mono); font-weight: 700;">⌘K</span>
-        <input type="text" id="cmd-input" class="cmd-input" placeholder="Search projects, AI thoughts, skills, or topics..." autocomplete="off" />
+        <svg class="cmd-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7.5" />
+          <path d="m20 20-3.8-3.8" />
+        </svg>
+        <input type="text" id="cmd-input" class="cmd-input" placeholder="Search portfolio, AI thoughts, skills, or topics..." autocomplete="off" />
       </div>
       <div id="cmd-results" class="cmd-results"></div>
+      <div class="cmd-footer">
+        <span>↑↓ Navigate</span>
+        <span>↵ Open</span>
+        <span>Esc Close</span>
+      </div>
     </div>
   </div>
 
