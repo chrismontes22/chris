@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Dogs — Sniff &amp; Tell — Christopher Montes</title>
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="theme-color" content="#f6f8fc" />
+  <meta name="theme-color" content="#eff2f8" />
   <link
     rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%231d4ed8'/><text x='32' y='41' text-anchor='middle' fill='%23ffffff' font-family='monospace' font-size='24' font-weight='700'>CM</text></svg>"
@@ -13,6 +13,17 @@
 
   <script>
     (function () {
+      try {
+        var savedTheme = window.localStorage.getItem('cm_portfolio_theme');
+        var activeTheme = savedTheme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', activeTheme);
+        if (activeTheme === 'dark') {
+          var metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) metaTheme.setAttribute('content', '#2a2d35');
+        }
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
       try {
         var key = 'cm_portfolio_intro_seen_at';
         var ttl = 86400000;
@@ -80,6 +91,18 @@
       </nav>
 
       <div class="nav-actions">
+        <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Switch to night mode" title="Switch to night mode">
+          <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" /><path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" /><path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+          <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
         <button type="button" id="cmd-open-btn" class="cmd-trigger" aria-label="Search portfolio" aria-haspopup="dialog">
           <svg class="cmd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7.5" />

@@ -15,6 +15,9 @@
     upshot: { src: './assets/media/onlyuptps-poster.jpg', pos: 'center' },
   };
 
+  const THEME_STORAGE_KEY = 'cm_portfolio_theme';
+  const themeToggleBtn = document.getElementById('theme-toggle-btn');
+
   const lightboxBackdrop = document.getElementById('lightbox-backdrop');
   const lightboxTitle = document.getElementById('lightbox-title');
   const lightboxMediaWrap = document.getElementById('lightbox-media-wrap');
@@ -77,6 +80,49 @@
   function getCategoryLabel(catId) {
     const cat = DATA.categories.find((c) => c.id === catId);
     return cat ? cat.shortLabel : catId;
+  }
+
+  function getCurrentTheme() {
+    return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  }
+
+  function updateThemeToggleUi(theme) {
+    if (!themeToggleBtn) return;
+    const isDark = theme === 'dark';
+    const nextLabel = isDark ? 'Switch to light mode' : 'Switch to night mode';
+    themeToggleBtn.setAttribute('aria-label', nextLabel);
+    themeToggleBtn.setAttribute('title', nextLabel);
+    themeToggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+  }
+
+  function applyTheme(theme, persist = true) {
+    const next = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', next === 'dark' ? '#2a2d35' : '#eff2f8');
+    }
+    if (persist) {
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage errors cleanly
+      }
+    }
+    updateThemeToggleUi(next);
+  }
+
+  function toggleTheme() {
+    const next = getCurrentTheme() === 'dark' ? 'light' : 'dark';
+    applyTheme(next, true);
+    showToast(next === 'dark' ? 'Switched to Night Mode' : 'Switched to Light Mode');
+  }
+
+  function setupThemeToggle() {
+    updateThemeToggleUi(getCurrentTheme());
+    if (themeToggleBtn) {
+      themeToggleBtn.addEventListener('click', toggleTheme);
+    }
   }
 
   function copyEmail() {
@@ -1875,6 +1921,13 @@
     items.push(
       {
         kind: 'Action',
+        title: 'Toggle Light / Night Mode',
+        sub: 'Switch between soft dusk-slate Night Mode and crisp Light Mode',
+        search: 'theme dark night light mode toggle appearance',
+        run: () => toggleTheme(),
+      },
+      {
+        kind: 'Action',
         title: 'Replay Animated Intro',
         sub: 'Play the architectural slogan intro',
         search: 'replay play intro slogan animation',
@@ -2532,6 +2585,7 @@
   else if (currentPage === 'skills') renderSkillsPage();
   else if (currentPage === 'thoughts') renderThoughtsPage();
 
+  setupThemeToggle();
   setupNavSubmenus();
   wireAnimations();
   wireNonLoopingVideos();

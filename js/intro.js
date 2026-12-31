@@ -71,6 +71,42 @@
         : 'Ready for 24h auto-play · Click to replay';
   }
 
+  function isLightTheme() {
+    return document.documentElement.dataset.theme !== 'dark';
+  }
+
+  function getIntroPalette() {
+    if (isLightTheme()) {
+      return {
+        bg: '#eff2f8',
+        bgStops: ['#ffffff', '#eff2f8', '#d8dfe9'],
+        bgTransparent: 'rgba(239, 242, 248, 0)',
+        glows: ['rgba(37, 99, 235, 0.11)', 'rgba(217, 119, 6, 0.08)', 'rgba(15, 118, 110, 0.10)'],
+        ellipses: ['rgba(37, 99, 235, 0.10)', 'rgba(15, 118, 110, 0.11)'],
+        ribbons: ['rgba(37, 99, 235, 0.18)', 'rgba(15, 118, 110, 0.15)', 'rgba(180, 83, 9, 0.13)'],
+        jewelRgb: ['37, 99, 235', '15, 118, 110', '180, 83, 9', '15, 23, 42'],
+        shardRgb: ['37, 99, 235', '15, 118, 110', '180, 83, 9', '15, 23, 42', '71, 85, 105'],
+        tileShadow: 'rgba(15, 23, 42, 0.12)',
+        strokeRgb: '37, 99, 235',
+        shardStroke: 'rgba(255, 255, 255, 0.72)',
+      };
+    }
+
+    return {
+      bg: '#2a2d35',
+      bgStops: ['#3c404a', '#2a2d35', '#17191e'],
+      bgTransparent: 'rgba(42, 45, 53, 0)',
+      glows: ['rgba(147, 197, 253, 0.10)', 'rgba(251, 191, 36, 0.07)', 'rgba(94, 234, 212, 0.09)'],
+      ellipses: ['rgba(147, 197, 253, 0.12)', 'rgba(94, 234, 212, 0.12)'],
+      ribbons: ['rgba(147, 197, 253, 0.22)', 'rgba(94, 234, 212, 0.18)', 'rgba(251, 191, 36, 0.14)'],
+      jewelRgb: ['147, 197, 253', '94, 234, 212', '251, 191, 36', '186, 190, 198'],
+      shardRgb: ['147, 197, 253', '94, 234, 212', '251, 191, 36', '244, 245, 248', '172, 176, 186'],
+      tileShadow: 'rgba(0, 0, 0, 0.32)',
+      strokeRgb: '147, 197, 253',
+      shardStroke: 'rgba(255, 255, 255, 0.5)',
+    };
+  }
+
   function clearTimers() {
     timers.forEach((id) => window.clearTimeout(id));
     timers = [];
@@ -100,6 +136,7 @@
     if (!canvas || !ctx) return;
     const t = Math.min(1, elapsed / DURATION_MS);
     const phase = elapsed * 0.0014;
+    const palette = getIntroPalette();
 
     ctx.clearRect(0, 0, width, height);
 
@@ -108,8 +145,7 @@
     const maxR = Math.min(width, height) * 0.44;
     for (let i = 0; i < 3; i += 1) {
       const r = maxR * (0.48 + i * 0.22);
-      ctx.strokeStyle =
-        i === 1 ? 'rgba(15, 118, 110, 0.11)' : 'rgba(37, 99, 235, 0.10)';
+      ctx.strokeStyle = i === 1 ? palette.ellipses[1] : palette.ellipses[0];
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.ellipse(
@@ -125,9 +161,9 @@
     }
 
     const ribbons = [
-      { color: 'rgba(37, 99, 235, 0.18)', amp: 34, freq: 0.0038, speed: 1.1, yOff: -height * 0.22 },
-      { color: 'rgba(15, 118, 110, 0.15)', amp: 42, freq: 0.0032, speed: 0.85, yOff: height * 0.24 },
-      { color: 'rgba(180, 83, 9, 0.13)', amp: 26, freq: 0.0046, speed: 1.35, yOff: height * 0.18 },
+      { color: palette.ribbons[0], amp: 34, freq: 0.0038, speed: 1.1, yOff: -height * 0.22 },
+      { color: palette.ribbons[1], amp: 42, freq: 0.0032, speed: 0.85, yOff: height * 0.24 },
+      { color: palette.ribbons[2], amp: 26, freq: 0.0046, speed: 1.35, yOff: height * 0.18 },
     ];
 
     ribbons.forEach((rb) => {
@@ -155,20 +191,6 @@
     window.Portfolio.introFinished = true;
     window.dispatchEvent(new CustomEvent('portfolio:intro-done'));
   }
-
-  const EXIT_JEWEL_RGB = [
-    '37, 99, 235',
-    '15, 118, 110',
-    '180, 83, 9',
-    '15, 23, 42',
-  ];
-  const SHARD_RGB = [
-    '37, 99, 235',
-    '15, 118, 110',
-    '180, 83, 9',
-    '15, 23, 42',
-    '71, 85, 105',
-  ];
 
   function easeOutCubic(t) {
     return 1 - Math.pow(1 - t, 3);
@@ -221,7 +243,7 @@
     };
   }
 
-  function captureBackdropSnapshot() {
+  function captureBackdropSnapshot(palette) {
     const off = document.createElement('canvas');
     off.width = Math.max(1, Math.floor(width * dpr));
     off.height = Math.max(1, Math.floor(height * dpr));
@@ -229,19 +251,23 @@
     if (!bCtx) return null;
 
     bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    bCtx.fillStyle = '#f6f8fc';
+    const sweepGrad = bCtx.createLinearGradient(0, 0, width, height * 0.14);
+    sweepGrad.addColorStop(0, palette.bgStops[0]);
+    sweepGrad.addColorStop(0.47, palette.bgStops[1]);
+    sweepGrad.addColorStop(1, palette.bgStops[2]);
+    bCtx.fillStyle = sweepGrad;
     bCtx.fillRect(0, 0, width, height);
 
     const maxDim = Math.max(width, height);
     const glows = [
-      { x: width * 0.22, y: height * 0.28, r: maxDim * 0.48, color: 'rgba(37, 99, 235, 0.12)' },
-      { x: width * 0.78, y: height * 0.26, r: maxDim * 0.45, color: 'rgba(217, 119, 6, 0.09)' },
-      { x: width * 0.52, y: height * 0.80, r: maxDim * 0.50, color: 'rgba(15, 118, 110, 0.11)' },
+      { x: width * 0.22, y: height * 0.28, r: maxDim * 0.48, color: palette.glows[0] },
+      { x: width * 0.78, y: height * 0.26, r: maxDim * 0.45, color: palette.glows[1] },
+      { x: width * 0.52, y: height * 0.80, r: maxDim * 0.50, color: palette.glows[2] },
     ];
     glows.forEach((g) => {
       const grad = bCtx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r);
       grad.addColorStop(0, g.color);
-      grad.addColorStop(1, 'rgba(246, 248, 252, 0)');
+      grad.addColorStop(1, palette.bgTransparent);
       bCtx.fillStyle = grad;
       bCtx.fillRect(0, 0, width, height);
     });
@@ -253,7 +279,7 @@
     return off;
   }
 
-  function buildExitTiles(target) {
+  function buildExitTiles(target, palette) {
     const tileSize = Math.max(84, Math.min(112, Math.round(Math.hypot(width, height) / 13.5)));
     const cols = Math.max(1, Math.ceil(width / tileSize));
     const rows = Math.max(1, Math.ceil(height / tileSize));
@@ -303,7 +329,7 @@
           ctrlY: (cy + target.y) * 0.5 + perpY * swirlSign * swirlAmp,
           rotTarget: (Math.random() > 0.5 ? 1 : -1) * (0.55 + Math.random() * 1.35),
           flipSpeed: 1.4 + Math.random() * 2.1,
-          rgb: EXIT_JEWEL_RGB[(r * 3 + c * 5) % EXIT_JEWEL_RGB.length],
+          rgb: palette.jewelRgb[(r * 3 + c * 5) % palette.jewelRgb.length],
         });
       }
     }
@@ -312,7 +338,7 @@
     return tiles;
   }
 
-  function buildSloganShards(target) {
+  function buildSloganShards(target, palette) {
     if (!overlay) return [];
     const anchors = Array.from(
       overlay.querySelectorAll('.intro-slogan, .intro-kicker, .intro-beacons')
@@ -350,13 +376,13 @@
         ctrlX: (sx + target.x) * 0.5 + perpX * side * amp,
         ctrlY: (sy + target.y) * 0.5 + perpY * side * amp,
         rotTarget: side * (1.4 + Math.random() * 2.4),
-        rgb: SHARD_RGB[i % SHARD_RGB.length],
+        rgb: palette.shardRgb[i % palette.shardRgb.length],
       });
     }
     return shards;
   }
 
-  function drawSquareExitFrame(elapsed, snapshot, tiles, shards, target) {
+  function drawSquareExitFrame(elapsed, snapshot, tiles, shards, target, palette) {
     if (!ctx || !canvas) return;
     ctx.clearRect(0, 0, width, height);
 
@@ -374,7 +400,7 @@
         ctx.save();
         ctx.translate(tile.cx, tile.cy);
         if (splitP > 0.04) {
-          ctx.shadowColor = 'rgba(15, 23, 42, 0.12)';
+          ctx.shadowColor = palette.tileShadow;
           ctx.shadowBlur = 10 * splitP;
           ctx.shadowOffsetY = 3 * splitP;
         }
@@ -386,12 +412,12 @@
           ctx.drawImage(snapshot, tile.sx, tile.sy, tile.sw, tile.sh, -dw / 2, -dh / 2, dw, dh);
           ctx.restore();
         } else {
-          ctx.fillStyle = '#f6f8fc';
+          ctx.fillStyle = palette.bg;
           ctx.fill();
         }
         if (splitP > 0.05) {
           ctx.shadowColor = 'transparent';
-          ctx.strokeStyle = `rgba(37, 99, 235, ${(0.24 * splitP).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(${palette.strokeRgb}, ${(0.24 * splitP).toFixed(3)})`;
           ctx.lineWidth = 1;
           ctx.stroke();
         }
@@ -464,7 +490,7 @@
       drawRoundedRectPath(ctx, -size / 2, -size / 2, size, size, Math.max(2, size * 0.22));
       ctx.fillStyle = `rgba(${sh.rgb}, 0.9)`;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.strokeStyle = palette.shardStroke;
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
@@ -476,7 +502,7 @@
       ctx.save();
       ctx.beginPath();
       ctx.arc(target.x, target.y, r, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(37, 99, 235, ${(0.45 * (1 - ringP)).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(${palette.strokeRgb}, ${(0.45 * (1 - ringP)).toFixed(3)})`;
       ctx.lineWidth = 2.5 * (1 - ringP * 0.6);
       ctx.stroke();
       ctx.restore();
@@ -504,7 +530,7 @@
     notifyIntroDone();
   }
 
-  function runSquareExitAnimation(snapshot, tiles, shards, target) {
+  function runSquareExitAnimation(snapshot, tiles, shards, target, palette) {
     const exitStart = performance.now();
     let maxEnd = 960;
     tiles.forEach((tile) => {
@@ -518,7 +544,7 @@
     function tick(now) {
       if (!isExiting) return;
       const elapsed = now - exitStart;
-      drawSquareExitFrame(elapsed, snapshot, tiles, shards, target);
+      drawSquareExitFrame(elapsed, snapshot, tiles, shards, target, palette);
       if (elapsed >= totalMs) {
         exitRafId = null;
         completeExitCleanup();
@@ -547,19 +573,20 @@
     }
 
     if (width <= 0 || height <= 0) setupCanvas();
+    const palette = getIntroPalette();
     const target = getExitTarget();
-    const snapshot = captureBackdropSnapshot();
-    const tiles = buildExitTiles(target);
-    const shards = buildSloganShards(target);
+    const snapshot = captureBackdropSnapshot(palette);
+    const tiles = buildExitTiles(target, palette);
+    const shards = buildSloganShards(target, palette);
 
-    drawSquareExitFrame(0, snapshot, tiles, shards, target);
+    drawSquareExitFrame(0, snapshot, tiles, shards, target, palette);
 
     document.documentElement.classList.remove('intro-pending');
     overlay.classList.remove('is-active');
     overlay.classList.add('is-exiting');
 
     timers.push(window.setTimeout(triggerReplayCatch, 660));
-    runSquareExitAnimation(snapshot, tiles, shards, target);
+    runSquareExitAnimation(snapshot, tiles, shards, target, palette);
   }
 
   function playIntro() {
