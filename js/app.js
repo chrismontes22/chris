@@ -7,10 +7,10 @@
   const currentPage = document.body.dataset.page || 'home';
 
   const PROJECT_THUMBS = {
-    'bonk-meadow': { src: './assets/media/aigame1-poster.jpg', pos: 'center' },
-    techpulse: { src: './assets/previews/techpulse-1.png', pos: 'top center' },
-    'ai-dogs': { src: './assets/media/aidogs-poster.jpg', pos: 'top center' },
+    'ai-dogs': { src: './assets/previews/aidogs-scorecard.png', pos: 'center' },
     'nomad-atlas': { src: './assets/previews/nomadatlas-1.png', pos: 'top center' },
+    techpulse: { src: './assets/previews/techpulse-1.png', pos: 'top center' },
+    'bonk-meadow': { src: './assets/media/aigame1-poster.jpg', pos: 'center' },
     'deep-dungeons': { src: './assets/previews/ddbestiary-1.png', pos: 'top center' },
     upshot: { src: './assets/media/onlyuptps-poster.jpg', pos: 'center' },
   };
@@ -33,8 +33,7 @@
 
   let activeProjectCategory = 'all';
   let activeSkillFilter = null;
-  let activeOtherSkillGroup = 'all';
-  let otherSkillsSearchQuery = '';
+  let skillsSearchQuery = '';
   let activeEvolutionStageId =
     (DATA.aiThoughts &&
       DATA.aiThoughts.evolutionTopic &&
@@ -125,6 +124,42 @@
     }
   }
 
+  function getWorkByCode(code) {
+    return (
+      DATA.projects.find((item) => item.code === code) ||
+      (DATA.repoProjects || []).find((item) => item.code === code) ||
+      null
+    );
+  }
+
+  function wireOptionalLinkedIn() {
+    const url = DATA.profile && DATA.profile.linkedin && DATA.profile.linkedin.trim();
+    if (!url) return;
+
+    const heroUtility = document.querySelector('.hero-utility-links');
+    if (heroUtility && !heroUtility.querySelector('[data-linkedin-link]')) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.className = 'inline-link';
+      a.setAttribute('data-linkedin-link', 'true');
+      a.textContent = 'LinkedIn ↗';
+      heroUtility.appendChild(a);
+    }
+
+    const footerActions = document.querySelector('.footer-actions');
+    if (footerActions && !footerActions.querySelector('[data-linkedin-link]')) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.className = 'btn-secondary';
+      a.setAttribute('data-linkedin-link', 'true');
+      a.textContent = 'LinkedIn ↗';
+      footerActions.appendChild(a);
+    }
+  }
   function copyEmail() {
     const email = DATA.profile.email;
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -231,14 +266,16 @@
     const bar = document.getElementById('projects-filter-bar');
     if (!bar) return;
 
-    const options = [
-      { id: 'all', label: 'All Work', count: DATA.projects.length },
-      ...DATA.categories.map((cat) => ({
+    const featured = DATA.projects.filter((p) => p.tier === 'featured');
+    const featuredCats = DATA.categories
+      .map((cat) => ({
         id: cat.id,
         label: cat.shortLabel,
-        count: DATA.projects.filter((p) => p.category === cat.id).length,
-      })),
-    ];
+        count: featured.filter((p) => p.category === cat.id).length,
+      }))
+      .filter((c) => c.count > 0);
+
+    const options = [{ id: 'all', label: 'All Featured', count: featured.length }, ...featuredCats];
 
     bar.innerHTML = options
       .map((opt) => {
@@ -262,16 +299,17 @@
     const grid = document.getElementById('projects-grid');
     if (!grid) return;
 
+    const featured = DATA.projects.filter((p) => p.tier === 'featured');
     const list =
       activeProjectCategory === 'all'
-        ? DATA.projects
-        : DATA.projects.filter((p) => p.category === activeProjectCategory);
+        ? featured
+        : featured.filter((p) => p.category === activeProjectCategory);
 
     const revealClass = useReveal ? ' reveal' : '';
 
     grid.innerHTML = list
       .map((p) => {
-        const thumb = PROJECT_THUMBS[p.id] || { src: './assets/previews/techpulse-1.png', pos: 'top center' };
+        const thumb = PROJECT_THUMBS[p.id] || { src: './assets/previews/aidogs-scorecard.png', pos: 'top center' };
         const stat = p.metrics && p.metrics[0];
         return `
           <article class="project-tile${revealClass}" data-cat="${escapeHtml(p.category)}">
@@ -305,15 +343,193 @@
                   <span>View Case Study</span>
                   <span aria-hidden="true">→</span>
                 </a>
-                <a
-                  href="${escapeHtml(p.liveUrl)}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="project-tile-live"
-                  aria-label="Open ${escapeHtml(p.shortTitle || p.title)} live site"
-                >
-                  Live ↗
+                ${
+                  p.liveUrl
+                    ? `<a
+                        href="${escapeHtml(p.liveUrl)}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="project-tile-live"
+                        aria-label="Open ${escapeHtml(p.shortTitle || p.title)} live site"
+                      >
+                        Live ↗
+                      </a>`
+                    : ''
+                }
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  }
+
+  function renderHomeRepoProjects() {
+    const grid = document.getElementById('repo-projects-grid');
+    if (!grid) return;
+
+    const etfProject = DATA.projects.find((p) => p.id === 'etf-analysis');
+    const sc = etfProject && etfProject.sqlShowcase;
+    const moneySandbox = (DATA.repoProjects || []).find((r) => r.id === 'money-sandbox');
+
+    const etfCardHtml = etfProject && sc
+      ? `
+        <article class="repo-card repo-card--featured-sql reveal" data-cat="${escapeHtml(etfProject.category)}">
+          <div class="repo-card-head">
+            <div>
+              <div class="repo-card-badge">${escapeHtml(etfProject.badge)}</div>
+              <h4 class="repo-card-title">
+                <a href="${escapeHtml(getProjectUrl(etfProject))}">${escapeHtml(etfProject.title)}</a>
+              </h4>
+            </div>
+            <span class="repo-card-code">${escapeHtml(etfProject.code)}</span>
+          </div>
+          <p class="repo-card-desc">${escapeHtml(etfProject.plainShortDesc)}</p>
+          <div class="etf-mini-bars" aria-label="Worst adjusted intraday drops across 4 tech stocks">
+            ${(sc.stocks || [])
+              .map((st) => {
+                const pctWidth = Math.min(100, (Math.abs(st.worstPct) / 60) * 100).toFixed(1);
+                const isWipeout = st.worstPct <= -50;
+                return `
+                  <div class="etf-mini-bar-row">
+                    <span class="etf-mini-ticker">${escapeHtml(st.ticker)}</span>
+                    <div class="sql-bar-track" aria-hidden="true">
+                      <div class="sql-bar-wipeout-line" style="left: 83.33%;"></div>
+                      <div class="sql-bar-fill${isWipeout ? ' is-alert' : ''}" style="width: ${pctWidth}%;"></div>
+                    </div>
+                    <span class="etf-mini-val${isWipeout ? ' is-alert' : ''}">${escapeHtml(st.worstPct.toFixed(2))}%</span>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+          <div class="repo-decision-box">
+            <span class="eyebrow-label">Key Finding</span>
+            <p>Across 113+ combined stock-years (28,618 trading days, 1980–2024), only Apple during the 2000 dot-com crash touched -50% intraday—the single wipeout day for a 2x daily-reset ETF.</p>
+          </div>
+          <div class="repo-metrics-row">
+            <div class="repo-metric-pill"><strong>28,618</strong><span>Trading Days</span></div>
+            <div class="repo-metric-pill"><strong>1 Day</strong><span>Total Wipeout</span></div>
+            <div class="repo-metric-pill"><strong>PostgreSQL · SQL</strong><span>Risk Query</span></div>
+          </div>
+          <div class="repo-card-footer">
+            <a href="${escapeHtml(getProjectUrl(etfProject))}" class="btn-primary">
+              Explore SQL Risk Study →
+            </a>
+            <a href="${escapeHtml(etfProject.repoUrl)}" target="_blank" rel="noopener noreferrer" class="btn-secondary">
+              GitHub ↗
+            </a>
+          </div>
+        </article>
+      `
+      : '';
+
+    const moneyCardHtml = moneySandbox
+      ? `
+        <article class="repo-card reveal" data-cat="${escapeHtml(moneySandbox.category)}">
+          <div class="repo-card-head">
+            <div>
+              <div class="repo-card-badge">${escapeHtml(moneySandbox.badge)}</div>
+              <h4 class="repo-card-title">${escapeHtml(moneySandbox.title)}</h4>
+            </div>
+            <span class="repo-card-code">${escapeHtml(moneySandbox.code)}</span>
+          </div>
+          <p class="repo-card-desc">${escapeHtml(moneySandbox.plainShortDesc)}</p>
+          <div class="repo-metrics-row">
+            ${(moneySandbox.metrics || [])
+              .map(
+                (m) => `
+                  <div class="repo-metric-pill">
+                    <strong>${escapeHtml(m.value)}</strong>
+                    <span>${escapeHtml(m.label)}</span>
+                  </div>
+                `
+              )
+              .join('')}
+          </div>
+          ${
+            moneySandbox.chapters
+              ? `<div class="chapter-strip" aria-label="9 interactive course chapters">
+                  ${moneySandbox.chapters.map((ch) => `<span class="chapter-pill">${escapeHtml(ch)}</span>`).join('')}
+                </div>`
+              : ''
+          }
+          ${
+            moneySandbox.decision
+              ? `<div class="repo-decision-box"><span class="eyebrow-label">Key Decision</span><p>${escapeHtml(moneySandbox.decision)}</p></div>`
+              : ''
+          }
+          <div class="skill-chips">
+            ${(moneySandbox.skills || []).map((s) => `<span class="skill-chip">${escapeHtml(s)}</span>`).join('')}
+          </div>
+          <div class="repo-card-footer">
+            ${
+              moneySandbox.liveUrl
+                ? `<a href="${escapeHtml(moneySandbox.liveUrl)}" target="_blank" rel="noopener noreferrer" class="btn-primary">
+                    Open Live Site ↗
+                  </a>`
+                : ''
+            }
+            <a href="${escapeHtml(moneySandbox.repoUrl)}" target="_blank" rel="noopener noreferrer" class="btn-secondary">
+              GitHub ↗
+            </a>
+          </div>
+        </article>
+      `
+      : '';
+
+    grid.innerHTML = `${etfCardHtml}${moneyCardHtml}`;
+  }
+
+  function renderHomeSecondaryProjects() {
+    const grid = document.getElementById('secondary-projects-grid');
+    if (!grid) return;
+
+    const secondary = DATA.projects.filter((p) => p.tier === 'secondary');
+    if (!secondary.length) return;
+
+    grid.innerHTML = secondary
+      .map((p) => {
+        const thumb = PROJECT_THUMBS[p.id] || { src: './assets/previews/ddbestiary-1.png', pos: 'top center' };
+        return `
+          <article class="secondary-card reveal" data-cat="${escapeHtml(p.category)}">
+            <a href="${escapeHtml(getProjectUrl(p))}" class="secondary-card-thumb" aria-label="View ${escapeHtml(p.shortTitle || p.title)}">
+              <img
+                src="${escapeHtml(thumb.src)}"
+                alt="${escapeHtml(p.title)} preview"
+                style="object-position: ${escapeHtml(thumb.pos)};"
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <div class="secondary-card-body">
+              <div class="project-tile-meta">
+                <span class="cat-badge" data-cat="${escapeHtml(p.category)}">
+                  <i aria-hidden="true"></i>
+                  <span>${escapeHtml(p.badge)}</span>
+                </span>
+              </div>
+              <h4 class="secondary-card-title">
+                <a href="${escapeHtml(getProjectUrl(p))}">${escapeHtml(p.shortTitle || p.title)}</a>
+              </h4>
+              <p class="secondary-card-desc">${escapeHtml(p.plainShortDesc)}</p>
+              <div class="project-tile-footer">
+                <a href="${escapeHtml(getProjectUrl(p))}" class="project-tile-link">
+                  <span>Case Study</span>
+                  <span aria-hidden="true">→</span>
                 </a>
+                ${
+                  p.liveUrl
+                    ? `<a
+                        href="${escapeHtml(p.liveUrl)}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="project-tile-live"
+                      >
+                        Live ↗
+                      </a>`
+                    : ''
+                }
               </div>
             </div>
           </article>
@@ -325,52 +541,31 @@
   function renderHomePage() {
     renderHomeProjectsFilterBar();
     renderHomeProjectsGrid(true);
+    renderHomeRepoProjects();
+    renderHomeSecondaryProjects();
 
     const homeThoughtsEl = document.getElementById('home-thoughts-root');
     if (homeThoughtsEl && DATA.aiThoughts) {
       const thoughts = DATA.aiThoughts;
-      const allTopics = [...thoughts.topics, thoughts.evolutionTopic];
-      const stages = thoughts.evolutionTopic.stages || [];
+      const topTopics = (thoughts.topics || []).slice(0, 3);
 
       homeThoughtsEl.innerHTML = `
-        <div class="home-thoughts-shell">
-          <div class="home-thoughts-lead reveal">
+        <div class="home-thoughts-compact reveal">
+          <div class="home-thoughts-lead">
+            ${
+              thoughts.updatedLabel
+                ? `<span class="snapshot-pill">${escapeHtml(thoughts.updatedLabel)}</span>`
+                : ''
+            }
             <blockquote class="home-thoughts-quote">“${escapeHtml(thoughts.pullQuote)}”</blockquote>
-            <div class="home-thoughts-meta">
-              ${thoughts.pulseMeta
-                .map(
-                  (m) => `
-                    <div class="pulse-pill">
-                      <span class="pulse-lbl">${escapeHtml(m.label)}</span>
-                      <span class="pulse-val">${escapeHtml(m.value)}</span>
-                    </div>
-                  `
-                )
-                .join('')}
-            </div>
-
-            <div class="home-evolution-bar">
-              <span class="eyebrow-label">AI Evolution Path · Click Any Era</span>
-              <div class="home-evolution-strip" aria-label="Five eras of modern AI">
-                ${stages
-                  .map(
-                    (st, idx) => `
-                      <a
-                        href="./ai-thoughts.html?stage=${encodeURIComponent(st.id)}#topic-ai-evolution"
-                        class="home-evo-chip"
-                      >
-                        ${escapeHtml(st.title)}
-                      </a>
-                      ${idx < stages.length - 1 ? '<span class="home-evo-arrow" aria-hidden="true">→</span>' : ''}
-                    `
-                  )
-                  .join('')}
-              </div>
+            <div class="section-footer-actions" style="justify-content:flex-start;margin-top:0.5rem;">
+              <a href="./ai-thoughts.html" class="btn-primary">Read All 6 Notes on AI →</a>
+              <a href="./ai-thoughts.html#topic-ai-evolution" class="btn-secondary">5-Era History of AI</a>
             </div>
           </div>
 
-          <div class="home-topics-index reveal">
-            ${allTopics
+          <div class="home-topics-compact-list">
+            ${topTopics
               .map(
                 (t) => `
                   <a href="./ai-thoughts.html#topic-${escapeHtml(t.id)}" class="home-topic-row">
@@ -386,33 +581,28 @@
               )
               .join('')}
           </div>
-
-          <div class="section-footer-actions reveal">
-            <a href="./ai-thoughts.html" class="btn-primary">Read Full Thoughts on AI (6 Topics) →</a>
-            <a href="./ai-thoughts.html#topic-ai-evolution" class="btn-secondary">Explore the 5-Era History of AI</a>
-          </div>
         </div>
       `;
     }
 
     const pillarsEl = document.getElementById('home-skills-pillars');
-    if (pillarsEl && DATA.capabilityRows && DATA.aiStrategySkills) {
+    if (pillarsEl && DATA.capabilityRows && DATA.enterpriseSkills) {
       pillarsEl.innerHTML = `
         <div class="home-skills-column" data-col="ai">
           <div class="home-skills-col-head">
             <div>
-              <span class="eyebrow-label">Non-Engineering AI Capabilities</span>
-              <h3 class="home-skills-col-title">AI Fluency, Economics &amp; Communication</h3>
+              <span class="eyebrow-label">Tier 01 · Proven in Projects &amp; Repos</span>
+              <h3 class="home-skills-col-title">Production Engineering &amp; Analysis</h3>
             </div>
-            <a href="./skills.html#ai-strategy-comms" class="inline-link">View all 4 →</a>
+            <a href="./skills.html#capabilities" class="inline-link">View matrix →</a>
           </div>
           <div class="home-skills-list">
-            ${DATA.aiStrategySkills
+            ${DATA.capabilityRows
               .map(
-                (item) => `
-                  <a href="./skills.html#ai-strategy-${escapeHtml(item.id)}" class="home-skills-row">
-                    <span class="home-skills-row-title">${escapeHtml(item.kicker)}</span>
-                    <span class="home-skills-row-sub">${escapeHtml(item.title)}</span>
+                (row) => `
+                  <a href="./skills.html#capabilities" class="home-skills-row">
+                    <span class="home-skills-row-title">${escapeHtml(row.title)}</span>
+                    <span class="home-skills-row-sub">${row.skills.slice(0, 4).join(' · ')} (${row.provenBy.length} ${row.provenBy.length === 1 ? 'work' : 'works'})</span>
                   </a>
                 `
               )
@@ -423,18 +613,19 @@
         <div class="home-skills-column" data-col="data">
           <div class="home-skills-col-head">
             <div>
-              <span class="eyebrow-label">Production Technical Matrix</span>
-              <h3 class="home-skills-col-title">Engineering Pillars Proven Live</h3>
+              <span class="eyebrow-label">Tier 02 · Enterprise &amp; Tooling</span>
+              <h3 class="home-skills-col-title">Enterprise &amp; Working Familiarity</h3>
             </div>
-            <a href="./skills.html#capabilities" class="inline-link">View matrix →</a>
+            <a href="./skills.html#enterprise-experience" class="inline-link">View all →</a>
           </div>
           <div class="home-skills-list">
-            ${DATA.capabilityRows
+            ${DATA.enterpriseSkills
+              .slice(0, 4)
               .map(
-                (row) => `
-                  <a href="./skills.html#capabilities" class="home-skills-row">
-                    <span class="home-skills-row-title">${escapeHtml(row.title)}</span>
-                    <span class="home-skills-row-sub">${row.skills.slice(0, 4).join(' · ')} (${row.provenBy.length} ${row.provenBy.length === 1 ? 'deployment' : 'deployments'})</span>
+                (item) => `
+                  <a href="./skills.html#enterprise-${escapeHtml(item.id)}" class="home-skills-row">
+                    <span class="home-skills-row-title">${escapeHtml(item.kicker)}</span>
+                    <span class="home-skills-row-sub">${escapeHtml(item.title)}</span>
                   </a>
                 `
               )
@@ -650,19 +841,33 @@
               <i aria-hidden="true"></i>
               <span>${escapeHtml(cat ? cat.shortLabel : project.category)}</span>
             </span>
-            <span class="live-dot-badge">${escapeHtml(project.liveHost)}</span>
+            ${
+              project.liveUrl
+                ? `<span class="live-dot-badge">${escapeHtml(project.liveHost)}</span>`
+                : `<span class="repo-visibility-badge">${escapeHtml(project.liveHost)}</span>`
+            }
           </div>
 
           <h1 class="page-title">${escapeHtml(project.title)}</h1>
           <p class="page-desc">${escapeHtml(project.plainShortDesc || project.subtitle)}</p>
 
           <div class="project-hero-actions">
-            <a class="btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
-              Open Live Site ↗
-            </a>
-            <a class="btn-secondary" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">
-              GitHub ↗
-            </a>
+            ${
+              project.liveUrl
+                ? `<a class="btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">
+                    Open Live Site ↗
+                  </a>`
+                : ''
+            }
+            ${
+              project.repoUrl
+                ? `<a class="${project.liveUrl ? 'btn-secondary' : 'btn-primary'}" href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">
+                    ${project.liveUrl ? 'GitHub ↗' : 'View on GitHub ↗'}
+                  </a>`
+                : project.repoVisibility
+                  ? `<span class="repo-visibility-badge">${escapeHtml(project.repoVisibility)}</span>`
+                  : ''
+            }
             ${extraLinksHtml}
           </div>
 
@@ -709,7 +914,7 @@
               <h2 class="section-title">Overview &amp; <span class="serif-italic">Workflow</span></h2>
             </div>
             <p class="section-desc">
-              What the system does, what the experience feels like, and how information moves end-to-end.
+              Plain-English summary of what the project does, what it feels like to use, and how it works at a high level.
             </p>
           </div>
 
@@ -778,6 +983,18 @@
                 <div class="challenge-callout reveal">
                   <span class="eyebrow-label">Key Challenge &amp; Technical Solution</span>
                   <p>${escapeHtml(project.keyChallenge)}</p>
+                </div>
+              `
+              : ''
+          }
+          ${
+            project.decisions && project.decisions.length
+              ? `
+                <div class="decisions-callout reveal">
+                  <span class="eyebrow-label">Key Decisions &amp; Trade-Offs</span>
+                  <ul class="detail-list">
+                    ${project.decisions.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
+                  </ul>
                 </div>
               `
               : ''
@@ -892,10 +1109,15 @@
             <div class="matrix-proven-by">
               ${row.provenBy
                 .map((code) => {
-                  const p = DATA.projects.find((item) => item.code === code);
-                  return p
-                    ? `<button type="button" class="mini-btn" data-lab-project="${escapeHtml(p.id)}" title="Open ${escapeHtml(p.title)}">${escapeHtml(p.shortTitle || p.title)}</button>`
-                    : '';
+                  const w = getWorkByCode(code);
+                  if (!w) return '';
+                  if (w.pageUrl) {
+                    return `<button type="button" class="mini-btn" data-lab-project="${escapeHtml(w.id)}" title="Open ${escapeHtml(w.title)}">${escapeHtml(w.shortTitle || w.title)}</button>`;
+                  }
+                  if (w.repoUrl) {
+                    return `<a class="mini-btn" href="${escapeHtml(w.repoUrl)}" target="_blank" rel="noopener noreferrer" title="Open ${escapeHtml(w.title)} on GitHub">${escapeHtml(w.shortTitle || w.title)} ↗</a>`;
+                  }
+                  return '';
                 })
                 .join('')}
             </div>
@@ -924,72 +1146,82 @@
       return;
     }
 
-    const matching = DATA.projects.filter((p) => p.skills.includes(activeSkillFilter));
+    const matchingProjects = DATA.projects.filter((p) => (p.skills || []).includes(activeSkillFilter));
+    const matchingRepos = (DATA.repoProjects || []).filter((r) => (r.skills || []).includes(activeSkillFilter));
     nameEl.textContent = activeSkillFilter;
-    matchesEl.innerHTML = matching
-      .map(
-        (p) =>
-          `<button type="button" class="mini-btn live" data-lab-project="${escapeHtml(p.id)}">${escapeHtml(p.shortTitle || p.title)}</button>`
-      )
-      .join(' ');
+    const projHtml = matchingProjects.map(
+      (p) =>
+        `<button type="button" class="mini-btn live" data-lab-project="${escapeHtml(p.id)}">${escapeHtml(p.shortTitle || p.title)}</button>`
+    );
+    const repoHtml = matchingRepos.map(
+      (r) =>
+        `<a class="mini-btn live" href="${escapeHtml(r.repoUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.shortTitle || r.title)} ↗</a>`
+    );
+    matchesEl.innerHTML = [...projHtml, ...repoHtml].join(' ');
     banner.classList.add('is-visible');
   }
 
-  function renderOtherSkillsFilters() {
-    const filtersEl = document.getElementById('other-skills-filters');
-    if (!filtersEl || !DATA.otherSkillGroups || !DATA.otherSkills) return;
-
-    filtersEl.innerHTML = DATA.otherSkillGroups
-      .map((grp) => {
-        const count =
-          grp.id === 'all'
-            ? DATA.otherSkills.length
-            : DATA.otherSkills.filter((item) => item.group === grp.id).length;
-        const isActive = grp.id === activeOtherSkillGroup;
-        return `
-          <button
-            type="button"
-            class="filter-pill${isActive ? ' is-active' : ''}"
-            data-other-skill-group="${escapeHtml(grp.id)}"
-            aria-pressed="${isActive ? 'true' : 'false'}"
-          >
-            <span>${escapeHtml(grp.label)}</span>
-            <span class="filter-pill-count">${count}</span>
-          </button>
-        `;
-      })
-      .join('');
-  }
-
-  function renderOtherSkills(useReveal = true) {
-    const gridEl = document.getElementById('other-skills-grid');
-    if (!gridEl || !DATA.otherSkills) return;
-
-    const q = otherSkillsSearchQuery.trim().toLowerCase();
-    const visibleItems = DATA.otherSkills.filter((item) => {
-      const groupMatch = activeOtherSkillGroup === 'all' || item.group === activeOtherSkillGroup;
-      if (!groupMatch) return false;
-      if (!q) return true;
-      const hay = `${item.kicker} ${item.title} ${item.summary} ${item.tags.join(' ')}`.toLowerCase();
+  function filterSkillItems(list) {
+    const q = skillsSearchQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((item) => {
+      const hay = `${item.kicker} ${item.title} ${item.summary} ${(item.tags || []).join(' ')}`.toLowerCase();
       return hay.includes(q);
     });
+  }
 
+  function renderEnterpriseSkills(useReveal = true) {
+    const gridEl = document.getElementById('enterprise-skills-grid');
+    if (!gridEl || !DATA.enterpriseSkills) return;
+
+    const visibleItems = filterSkillItems(DATA.enterpriseSkills);
     if (!visibleItems.length) {
       gridEl.innerHTML = `
         <div class="skills-empty-state">
-          <p>No skills matched “<strong>${escapeHtml(otherSkillsSearchQuery)}</strong>”.</p>
-          <button type="button" class="btn-secondary" data-reset-other-skills>Reset Filters</button>
+          <p>No Bahwan Cybertek items matched “<strong>${escapeHtml(skillsSearchQuery)}</strong>”.</p>
+          <button type="button" class="btn-secondary" data-reset-skills-search>Clear Search</button>
         </div>
       `;
       return;
     }
 
     const revealClass = useReveal ? ' reveal' : '';
-
     gridEl.innerHTML = visibleItems
       .map(
         (item) => `
-          <article id="other-skill-${escapeHtml(item.id)}" class="other-skill-card${revealClass}" data-accent="${escapeHtml(item.accent)}">
+          <article id="enterprise-${escapeHtml(item.id)}" class="other-skill-card${revealClass}" data-accent="${escapeHtml(item.accent)}">
+            <div class="thought-subcard-kicker">${escapeHtml(item.kicker)}</div>
+            <h3 class="other-skill-title">${escapeHtml(item.title)}</h3>
+            <p class="other-skill-summary">${escapeHtml(item.summary)}</p>
+            <div class="skill-chips">
+              ${item.tags.map((tag) => `<span class="skill-chip">${escapeHtml(tag)}</span>`).join('')}
+            </div>
+          </article>
+        `
+      )
+      .join('');
+  }
+
+  function renderFamiliaritySkills(useReveal = true) {
+    const gridEl = document.getElementById('familiarity-skills-grid');
+    if (!gridEl || !DATA.familiaritySkills) return;
+
+    const visibleItems = filterSkillItems(DATA.familiaritySkills);
+    if (!visibleItems.length) {
+      gridEl.innerHTML = `
+        <div class="skills-empty-state">
+          <p>No familiarity items matched “<strong>${escapeHtml(skillsSearchQuery)}</strong>”.</p>
+          <button type="button" class="btn-secondary" data-reset-skills-search>Clear Search</button>
+        </div>
+      `;
+      return;
+    }
+
+    const revealClass = useReveal ? ' reveal' : '';
+    gridEl.innerHTML = visibleItems
+      .map(
+        (item) => `
+          <article id="familiarity-${escapeHtml(item.id)}" class="other-skill-card${revealClass}" data-accent="${escapeHtml(item.accent)}">
             <div class="thought-subcard-kicker">${escapeHtml(item.kicker)}</div>
             <h3 class="other-skill-title">${escapeHtml(item.title)}</h3>
             <p class="other-skill-summary">${escapeHtml(item.summary)}</p>
@@ -1069,18 +1301,19 @@
   }
 
   function renderSkillsPage() {
-    renderAiStrategySkills();
     renderCapabilityMatrix();
-    renderOtherSkillsFilters();
-    renderOtherSkills(true);
+    renderEnterpriseSkills(true);
+    renderFamiliaritySkills(true);
+    renderAiStrategySkills();
     renderLanguagesAndInterests();
     wireStickySubnavScrollSpy('data-section-subnav-target');
 
-    const searchInput = document.getElementById('other-skills-search');
+    const searchInput = document.getElementById('skills-search');
     if (searchInput) {
       searchInput.addEventListener('input', () => {
-        otherSkillsSearchQuery = searchInput.value || '';
-        renderOtherSkills(false);
+        skillsSearchQuery = searchInput.value || '';
+        renderEnterpriseSkills(false);
+        renderFamiliaritySkills(false);
       });
     }
 
@@ -1377,7 +1610,7 @@
                   .join('')}
               </nav>
               <div class="thoughts-toc-pulse">
-                <div class="eyebrow-label" style="margin-bottom:0.5rem;">Current AI Radar</div>
+                <div class="eyebrow-label" style="margin-bottom:0.5rem;">AI Stack Snapshot · Dec 2026</div>
                 <div class="toc-radar-row"><span>Current</span><strong>Opus 5.6, Neon &amp; Astra</strong></div>
                 <div class="toc-radar-row"><span>Recent Past</span><strong>Opus 5.5 &amp; DeepSeek-V4.1-Flash-1017</strong></div>
                 <div class="toc-radar-row"><span>Watching</span><strong>Gemini Neon-2 / Cobalt &amp; GPT ADA</strong></div>
@@ -1767,13 +2000,34 @@
           window.location.href = getProjectUrl(p);
         },
       });
+      if (p.liveUrl) {
+        items.push({
+          kind: 'Site ↗',
+          title: `Open Live Site: ${p.shortTitle || p.title}`,
+          sub: p.liveUrl,
+          search: `open site live ${p.title} ${p.shortTitle || ''} ${p.liveUrl}`.toLowerCase(),
+          run: () => window.open(p.liveUrl, '_blank', 'noopener,noreferrer'),
+        });
+      }
+    });
+
+    (DATA.repoProjects || []).forEach((repo) => {
       items.push({
-        kind: 'Site ↗',
-        title: `Open Live Site: ${p.shortTitle || p.title}`,
-        sub: p.liveUrl,
-        search: `open site live ${p.title} ${p.shortTitle || ''} ${p.liveUrl}`.toLowerCase(),
-        run: () => window.open(p.liveUrl, '_blank', 'noopener,noreferrer'),
+        kind: 'Repo ↗',
+        title: `GitHub Repo: ${repo.title}`,
+        sub: repo.badge,
+        search: `repo github ${repo.title} ${repo.badge} ${repo.plainShortDesc} ${(repo.skills || []).join(' ')}`.toLowerCase(),
+        run: () => window.open(repo.repoUrl, '_blank', 'noopener,noreferrer'),
       });
+      if (repo.liveUrl) {
+        items.push({
+          kind: 'Site ↗',
+          title: `Open Live Site: ${repo.shortTitle || repo.title}`,
+          sub: repo.liveUrl,
+          search: `open site live ${repo.title} ${repo.shortTitle || ''} ${repo.liveUrl}`.toLowerCase(),
+          run: () => window.open(repo.liveUrl, '_blank', 'noopener,noreferrer'),
+        });
+      }
     });
 
     if (DATA.aiThoughts) {
@@ -1819,8 +2073,8 @@
       DATA.capabilityRows.forEach((row) => {
         const provenNames = row.provenBy
           .map((code) => {
-            const proj = DATA.projects.find((item) => item.code === code);
-            return proj ? proj.shortTitle || proj.title : code;
+            const w = getWorkByCode(code);
+            return w ? w.shortTitle || w.title : code;
           })
           .join(', ');
         row.skills.forEach((skill) => {
@@ -1844,6 +2098,42 @@
       });
     }
 
+    if (DATA.enterpriseSkills) {
+      DATA.enterpriseSkills.forEach((item) => {
+        items.push({
+          kind: 'Internship',
+          title: `Bahwan Cybertek: ${item.title}`,
+          sub: item.summary.slice(0, 72) + (item.summary.length > 72 ? '...' : ''),
+          search: `bahwan cybertek internship enterprise ${item.kicker} ${item.title} ${item.summary} ${item.tags.join(' ')}`.toLowerCase(),
+          run: () => {
+            if (currentPage === 'skills') {
+              document.getElementById(`enterprise-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+              window.location.href = `./skills.html#enterprise-${encodeURIComponent(item.id)}`;
+            }
+          },
+        });
+      });
+    }
+
+    if (DATA.familiaritySkills) {
+      DATA.familiaritySkills.forEach((item) => {
+        items.push({
+          kind: 'Familiarity',
+          title: `Familiarity: ${item.title}`,
+          sub: item.summary.slice(0, 72) + (item.summary.length > 72 ? '...' : ''),
+          search: `working familiarity skills ${item.kicker} ${item.title} ${item.summary} ${item.tags.join(' ')}`.toLowerCase(),
+          run: () => {
+            if (currentPage === 'skills') {
+              document.getElementById(`familiarity-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+              window.location.href = `./skills.html#familiarity-${encodeURIComponent(item.id)}`;
+            }
+          },
+        });
+      });
+    }
+
     if (DATA.aiStrategySkills) {
       DATA.aiStrategySkills.forEach((item) => {
         items.push({
@@ -1856,29 +2146,6 @@
               document.getElementById(`ai-strategy-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             } else {
               window.location.href = `./skills.html#ai-strategy-${encodeURIComponent(item.id)}`;
-            }
-          },
-        });
-      });
-    }
-
-    if (DATA.otherSkills) {
-      DATA.otherSkills.forEach((item) => {
-        items.push({
-          kind: 'Capability',
-          title: `Capability: ${item.title}`,
-          sub: item.summary.slice(0, 72) + (item.summary.length > 72 ? '...' : ''),
-          search: `capability skills ${item.group || ''} ${item.kicker} ${item.title} ${item.summary} ${item.tags.join(' ')}`.toLowerCase(),
-          run: () => {
-            if (currentPage === 'skills') {
-              if (activeOtherSkillGroup !== 'all' && activeOtherSkillGroup !== item.group) {
-                activeOtherSkillGroup = 'all';
-                renderOtherSkillsFilters();
-                renderOtherSkills(false);
-              }
-              document.getElementById(`other-skill-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            } else {
-              window.location.href = `./skills.html#other-skill-${encodeURIComponent(item.id)}`;
             }
           },
         });
@@ -2132,22 +2399,51 @@
         return;
       }
 
-      const resetOtherBtn = e.target.closest('[data-reset-other-skills]');
-      if (resetOtherBtn) {
-        activeOtherSkillGroup = 'all';
-        otherSkillsSearchQuery = '';
-        const searchInput = document.getElementById('other-skills-search');
-        if (searchInput) searchInput.value = '';
-        renderOtherSkillsFilters();
-        renderOtherSkills(false);
+      const sqlSplitBtn = e.target.closest('[data-sql-split-mode]');
+      if (sqlSplitBtn) {
+        const stage = sqlSplitBtn.closest('[data-sql-project]');
+        const project = stage && getProjectById(stage.dataset.sqlProject);
+        const bodyEl = stage && stage.querySelector('[data-sql-split-body]');
+        if (project && project.sqlShowcase && bodyEl) {
+          const mode = sqlSplitBtn.dataset.sqlSplitMode;
+          bodyEl.innerHTML = Visuals.renderSqlSplitBody(project.sqlShowcase, mode);
+          stage.querySelectorAll('[data-sql-split-mode]').forEach((b) => {
+            const active = b === sqlSplitBtn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+        }
         return;
       }
 
-      const otherSkillGroupBtn = e.target.closest('[data-other-skill-group]');
-      if (otherSkillGroupBtn) {
-        activeOtherSkillGroup = otherSkillGroupBtn.dataset.otherSkillGroup;
-        renderOtherSkillsFilters();
-        renderOtherSkills(false);
+      const sqlThresholdBtn = e.target.closest('[data-sql-threshold]');
+      if (sqlThresholdBtn) {
+        const stage = sqlThresholdBtn.closest('[data-sql-project]');
+        const project = stage && getProjectById(stage.dataset.sqlProject);
+        const listEl = stage && stage.querySelector('[data-sql-stock-list]');
+        const summaryEl = stage && stage.querySelector('[data-sql-threshold-summary]');
+        if (project && project.sqlShowcase && listEl) {
+          const threshold = Number(sqlThresholdBtn.dataset.sqlThreshold);
+          listEl.innerHTML = Visuals.renderSqlStockRows(project.sqlShowcase, threshold);
+          if (summaryEl && Visuals.renderSqlThresholdSummary) {
+            summaryEl.innerHTML = Visuals.renderSqlThresholdSummary(project.sqlShowcase, threshold);
+          }
+          stage.querySelectorAll('[data-sql-threshold]').forEach((b) => {
+            const active = b === sqlThresholdBtn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+        }
+        return;
+      }
+
+      const resetSearchBtn = e.target.closest('[data-reset-skills-search]');
+      if (resetSearchBtn) {
+        skillsSearchQuery = '';
+        const searchInput = document.getElementById('skills-search');
+        if (searchInput) searchInput.value = '';
+        renderEnterpriseSkills(false);
+        renderFamiliaritySkills(false);
         return;
       }
 
@@ -2365,11 +2661,13 @@
     }
 
     function renderPortfolioSubmenu() {
+      const repos = DATA.repoProjects || [];
       return `
         <div class="nav-submenu-grid">
           ${DATA.categories
             .map((cat) => {
               const projects = DATA.projects.filter((p) => p.category === cat.id);
+              const catRepos = cat.id === 'data' ? repos : [];
               return `
                 <div class="nav-submenu-group">
                   <div class="nav-submenu-group-head">
@@ -2397,6 +2695,24 @@
                         `;
                       })
                       .join('')}
+                    ${catRepos
+                      .map(
+                        (r) => `
+                          <a
+                            href="${escapeHtml(r.repoUrl)}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="nav-submenu-item"
+                          >
+                            <span class="nav-submenu-item-text">
+                              <span class="nav-submenu-item-title">${escapeHtml(r.title)}</span>
+                              <span class="nav-submenu-item-sub">${escapeHtml(r.badge)}</span>
+                            </span>
+                            <span class="nav-submenu-item-end">GitHub ↗</span>
+                          </a>
+                        `
+                      )
+                      .join('')}
                   </div>
                 </div>
               `;
@@ -2410,38 +2726,38 @@
       const sections = [
         {
           num: 'TOP',
-          title: 'Skills & Capabilities Overview',
+          title: 'Skills & Experience Overview',
           sub: 'Start at the top of the Skills page',
           href: './skills.html',
           hash: '',
         },
         {
           num: '01',
-          title: 'AI Fluency, Economics & Communication',
-          sub: 'Model intuition, AI ROI, cost-benefit & cross-functional translation',
-          href: './skills.html#ai-strategy-comms',
-          hash: '#ai-strategy-comms',
-        },
-        {
-          num: '02',
-          title: 'Technical Capabilities, Proven in Production',
-          sub: 'Interactive matrix across all 6 live deployments',
+          title: 'Proven in Live Work',
+          sub: 'Interactive matrix across deployed systems & public repos',
           href: './skills.html#capabilities',
           hash: '#capabilities',
         },
         {
+          num: '02',
+          title: 'Enterprise Internship (Bahwan Cybertek)',
+          sub: 'IBM watsonx, LLM batch loops, Slack/Confluence bots & Selenium',
+          href: './skills.html#enterprise-experience',
+          hash: '#enterprise-experience',
+        },
+        {
           num: '03',
-          title: 'Additional Technical & Domain Experience',
-          sub: '11 cloud, Python, database & enterprise domains with search',
-          href: './skills.html#other-skills',
-          hash: '#other-skills',
+          title: 'Working Familiarity',
+          sub: 'Honest cloud, database, Python & CI/testing familiarity',
+          href: './skills.html#working-familiarity',
+          hash: '#working-familiarity',
         },
         {
           num: '04',
-          title: 'Languages & Areas of Interest',
-          sub: 'Fluent Spanish, elementary French & ongoing exploration',
-          href: './skills.html#languages-interests',
-          hash: '#languages-interests',
+          title: 'AI Economics, Languages & Interests',
+          sub: 'Model economics, stakeholder clarity & bilingual English/Spanish',
+          href: './skills.html#ai-strategy-comms',
+          hash: '#ai-strategy-comms',
         },
       ];
 
@@ -2587,6 +2903,7 @@
 
   setupThemeToggle();
   setupNavSubmenus();
+  wireOptionalLinkedIn();
   wireAnimations();
   wireNonLoopingVideos();
   wireEvents();

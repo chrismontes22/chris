@@ -280,7 +280,7 @@
   }
 
   function buildExitTiles(target, palette) {
-    const tileSize = Math.max(84, Math.min(112, Math.round(Math.hypot(width, height) / 13.5)));
+    const tileSize = Math.max(180, Math.min(260, Math.round(Math.hypot(width, height) / 6.2)));
     const cols = Math.max(1, Math.ceil(width / tileSize));
     const rows = Math.max(1, Math.ceil(height / tileSize));
     const maxDist = Math.hypot(width, height) || 1;
@@ -354,7 +354,7 @@
     };
 
     const shards = [];
-    const count = 26;
+    const count = 8;
     for (let i = 0; i < count; i += 1) {
       const box = anchors.length ? anchors[i % anchors.length] : fallback;
       const sx = box.left + Math.random() * box.width;
@@ -382,7 +382,7 @@
     return shards;
   }
 
-  function drawSquareExitFrame(elapsed, snapshot, tiles, shards, target, palette) {
+  function drawDotExitFrame(elapsed, snapshot, tiles, shards, target, palette) {
     if (!ctx || !canvas) return;
     ctx.clearRect(0, 0, width, height);
 
@@ -391,11 +391,11 @@
     for (let i = 0; i < tiles.length; i += 1) {
       const tile = tiles[i];
       if (elapsed < tile.delay) {
-        const scale = 1 - 0.15 * splitP;
+        const dotDiam = Math.min(tile.w, tile.h) * 0.42;
         const bleed = splitP < 0.02 ? 0.65 : 0;
-        const dw = tile.w * scale + bleed;
-        const dh = tile.h * scale + bleed;
-        const radius = 10 * splitP;
+        const dw = tile.w + (dotDiam - tile.w) * splitP + bleed;
+        const dh = tile.h + (dotDiam - tile.h) * splitP + bleed;
+        const radius = (Math.min(dw, dh) / 2) * splitP;
 
         ctx.save();
         ctx.translate(tile.cx, tile.cy);
@@ -434,37 +434,32 @@
       const px = inv * inv * tile.cx + 2 * inv * posT * tile.ctrlX + posT * posT * target.x;
       const py = inv * inv * tile.cy + 2 * inv * posT * tile.ctrlY + posT * posT * target.y;
 
-      const baseSquare = Math.min(tile.w, tile.h);
-      const curW = tile.w + (baseSquare - tile.w) * u;
-      const curH = tile.h + (baseSquare - tile.h) * u;
-      const scale = 0.85 + (0.08 - 0.85) * easeInCubic(u);
-      const flipCos = Math.cos(u * Math.PI * tile.flipSpeed);
-      const flipX = Math.max(0.22, Math.abs(flipCos));
-      const dw = curW * scale;
-      const dh = curH * scale;
-      const radius = Math.min(14, 10 + u * 4) * scale;
+      const baseR = Math.min(tile.w, tile.h) * 0.21;
+      const scale = 1 + (0.12 - 1) * easeInCubic(u);
+      const dotR = Math.max(2.5, baseR * scale);
       const alpha = u > 0.82 ? Math.max(0, (1 - u) / 0.18) : 1;
 
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(px, py);
-      ctx.rotate(tile.rotTarget * easeInOutQuad(u));
-      ctx.scale(flipX, 1);
 
-      drawRoundedRectPath(ctx, -dw / 2, -dh / 2, dw, dh, radius);
+      ctx.beginPath();
+      ctx.arc(0, 0, dotR, 0, Math.PI * 2);
+      ctx.closePath();
+
       if (snapshot) {
         ctx.save();
         ctx.clip();
-        ctx.drawImage(snapshot, tile.sx, tile.sy, tile.sw, tile.sh, -dw / 2, -dh / 2, dw, dh);
-        ctx.fillStyle = `rgba(${tile.rgb}, ${(0.12 + u * 0.72).toFixed(3)})`;
-        ctx.fillRect(-dw / 2, -dh / 2, dw, dh);
+        ctx.drawImage(snapshot, tile.sx, tile.sy, tile.sw, tile.sh, -dotR, -dotR, dotR * 2, dotR * 2);
+        ctx.fillStyle = `rgba(${tile.rgb}, ${(0.16 + u * 0.74).toFixed(3)})`;
+        ctx.fillRect(-dotR, -dotR, dotR * 2, dotR * 2);
         ctx.restore();
       } else {
         ctx.fillStyle = `rgba(${tile.rgb}, ${(0.28 + u * 0.62).toFixed(3)})`;
         ctx.fill();
       }
 
-      ctx.strokeStyle = `rgba(${tile.rgb}, ${(0.34 + (1 - u) * 0.36).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(${tile.rgb}, ${(0.36 + (1 - u) * 0.34).toFixed(3)})`;
       ctx.lineWidth = Math.max(1, 1.4 - u * 0.4);
       ctx.stroke();
       ctx.restore();
@@ -480,15 +475,16 @@
       const inv = 1 - posT;
       const px = inv * inv * sh.cx + 2 * inv * posT * sh.ctrlX + posT * posT * target.x;
       const py = inv * inv * sh.cy + 2 * inv * posT * sh.ctrlY + posT * posT * target.y;
-      const size = sh.size * (1 - 0.65 * u);
+      const dotR = Math.max(2, (sh.size * 0.5) * (1 - 0.62 * u));
       const alpha = u < 0.14 ? u / 0.14 : u > 0.8 ? Math.max(0, (1 - u) / 0.2) : 0.94;
 
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(px, py);
-      ctx.rotate(sh.rotTarget * u);
-      drawRoundedRectPath(ctx, -size / 2, -size / 2, size, size, Math.max(2, size * 0.22));
-      ctx.fillStyle = `rgba(${sh.rgb}, 0.9)`;
+      ctx.beginPath();
+      ctx.arc(0, 0, dotR, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${sh.rgb}, 0.92)`;
       ctx.fill();
       ctx.strokeStyle = palette.shardStroke;
       ctx.lineWidth = 1;
@@ -530,7 +526,7 @@
     notifyIntroDone();
   }
 
-  function runSquareExitAnimation(snapshot, tiles, shards, target, palette) {
+  function runDotExitAnimation(snapshot, tiles, shards, target, palette) {
     const exitStart = performance.now();
     let maxEnd = 960;
     tiles.forEach((tile) => {
@@ -544,7 +540,7 @@
     function tick(now) {
       if (!isExiting) return;
       const elapsed = now - exitStart;
-      drawSquareExitFrame(elapsed, snapshot, tiles, shards, target, palette);
+      drawDotExitFrame(elapsed, snapshot, tiles, shards, target, palette);
       if (elapsed >= totalMs) {
         exitRafId = null;
         completeExitCleanup();
@@ -579,14 +575,14 @@
     const tiles = buildExitTiles(target, palette);
     const shards = buildSloganShards(target, palette);
 
-    drawSquareExitFrame(0, snapshot, tiles, shards, target, palette);
+    drawDotExitFrame(0, snapshot, tiles, shards, target, palette);
 
     document.documentElement.classList.remove('intro-pending');
     overlay.classList.remove('is-active');
     overlay.classList.add('is-exiting');
 
     timers.push(window.setTimeout(triggerReplayCatch, 660));
-    runSquareExitAnimation(snapshot, tiles, shards, target, palette);
+    runDotExitAnimation(snapshot, tiles, shards, target, palette);
   }
 
   function playIntro() {
@@ -617,13 +613,13 @@
     startTime = performance.now();
 
     overlay.classList.add('phase-1');
-    if (statusSub) statusSub.textContent = 'INITIALIZING AI PORTFOLIO';
+    if (statusSub) statusSub.textContent = 'INITIALIZING PORTFOLIO';
 
     timers.push(
       window.setTimeout(() => {
         if (!isRunning) return;
         overlay.classList.add('phase-2');
-        if (statusSub) statusSub.textContent = '6 LIVE PRODUCTION DEPLOYMENTS';
+        if (statusSub) statusSub.textContent = 'AI, AUTOMATION & DATA SYSTEMS';
       }, 480)
     );
 

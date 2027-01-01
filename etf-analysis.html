@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leveraged ETF Risk Analysis (SQL) — Christopher Montes</title>
+  <meta
+    name="description"
+    content="SQL risk analysis testing 113+ combined stock-years (28,618 trading days, 1980–2024) across Apple, Microsoft, Meta, and Google in PostgreSQL to measure 2x leveraged ETF wipeout risk."
+  />
+  <!-- Replace relative og:image with absolute https://... URL once live domain is finalized -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Christopher Montes" />
+  <meta property="og:title" content="Leveraged ETF Risk Analysis (SQL) — Christopher Montes" />
+  <meta
+    property="og:description"
+    content="SQL study of 28,618 trading days across AAPL, MSFT, META, and GOOG—featuring a Stock-Split Trap walkthrough and interactive tail-risk explorer."
+  />
+  <meta property="og:image" content="./assets/previews/nomadatlas-1.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Leveraged ETF Risk Analysis (SQL) — Christopher Montes" />
+  <meta
+    name="twitter:description"
+    content="SQL study of 28,618 trading days across AAPL, MSFT, META, and GOOG—featuring a Stock-Split Trap walkthrough and interactive tail-risk explorer."
+  />
+  <meta name="twitter:image" content="./assets/previews/nomadatlas-1.png" />
+  <meta name="theme-color" content="#eff2f8" />
+  <link
+    rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%231d4ed8'/><text x='32' y='41' text-anchor='middle' fill='%23ffffff' font-family='monospace' font-size='24' font-weight='700'>CM</text></svg>"
+  />
+
+  <script>
+    (function () {
+      try {
+        var savedTheme = window.localStorage.getItem('cm_portfolio_theme');
+        var activeTheme = savedTheme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', activeTheme);
+        if (activeTheme === 'dark') {
+          var metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) metaTheme.setAttribute('content', '#2a2d35');
+        }
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+      try {
+        var key = 'cm_portfolio_intro_seen_at';
+        var ttl = 86400000;
+        var params = new URLSearchParams(window.location.search);
+        var force = params.get('intro') === '1';
+        var raw = window.localStorage.getItem(key);
+        var last = raw ? Number(raw) : 0;
+        if (force || !last || !Number.isFinite(last) || (Date.now() - last >= ttl)) {
+          document.documentElement.classList.add('intro-pending');
+        }
+      } catch (e) {
+        document.documentElement.classList.add('intro-pending');
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/intro.css" />
+  <link rel="stylesheet" href="./css/main.css" />
+
+  <script src="./js/projects-data.js" defer></script>
+  <script src="./js/visuals.js" defer></script>
+  <script src="./js/intro.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</head>
+<body data-page="project" data-project-id="etf-analysis">
+  <div id="intro-overlay" class="intro-overlay" role="dialog" aria-modal="true" aria-label="Portfolio Introduction" aria-hidden="true">
+    <div class="intro-aurora" aria-hidden="true"></div>
+    <canvas id="intro-canvas" aria-hidden="true"></canvas>
+    <button type="button" id="intro-skip-btn" class="intro-skip"><span>Skip</span><kbd>ESC</kbd></button>
+    <div class="intro-stage">
+      <div class="intro-kicker"><span class="intro-pulse-dot" aria-hidden="true"></span><span>Christopher Montes · Portfolio</span></div>
+      <div class="intro-slogan" aria-label="Intelligence, engineered to ship."><span class="slogan-mask"><span class="slogan-word slogan-word-1">Intelligence,</span></span> <span class="slogan-mask"><span class="slogan-word slogan-word-2">engineered</span></span> <span class="slogan-mask"><span class="slogan-word slogan-word-3 slogan-italic">to ship.</span></span></div>
+      <div class="intro-identity"><div class="intro-name">Christopher Montes</div><div class="intro-subrole">Applied AI · Workflow Automation · Data Systems</div></div>
+      <div class="intro-beacons"><span class="intro-beacon beacon-ai"><i></i>Applied AI</span><span class="intro-beacon beacon-data"><i></i>Data &amp; Evaluation</span><span class="intro-beacon beacon-game"><i></i>Workflow Automation</span></div>
+      <div class="intro-progress-wrap"><div class="intro-progress-track"><div id="intro-progress-fill" class="intro-progress-fill"></div></div><div id="intro-status-sub" class="intro-status-sub">INITIALIZING PORTFOLIO</div></div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="./index.html" class="brand-mark">
+        <span class="brand-badge">CM</span>
+        <span>Christopher Montes</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./index.html" class="nav-link">Overview</a>
+        <button type="button" class="nav-link nav-dropdown-trigger is-active" data-nav-menu="projects" aria-expanded="false" aria-haspopup="true">
+          <span>Portfolio</span>
+          <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <a href="./ai-thoughts.html" class="nav-link">Thoughts on AI</a>
+        <button type="button" class="nav-link nav-dropdown-trigger" data-nav-menu="skills" aria-expanded="false" aria-haspopup="true">
+          <span>Skills</span>
+          <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Switch to night mode" title="Switch to night mode">
+          <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" /><path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" /><path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+          <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+        <button type="button" id="cmd-open-btn" class="cmd-trigger" aria-label="Search portfolio" aria-haspopup="dialog">
+          <svg class="cmd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7.5" />
+            <path d="m20 20-3.8-3.8" />
+          </svg>
+          <span class="cmd-label">Search</span>
+          <kbd>⌘K</kbd>
+        </button>
+      </div>
+    </div>
+    <div id="nav-submenu" class="nav-submenu" role="region" aria-label="Portfolio menu" aria-hidden="true"></div>
+  </header>
+
+  <main id="project-page-root"></main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <h2>Christopher Montes</h2>
+        <p>Applied AI · Workflow Automation · Data Systems</p>
+      </div>
+      <div class="footer-actions">
+        <a href="mailto:chrismontes22@outlook.com" class="btn-primary">Email Christopher</a>
+        <button type="button" class="btn-secondary" data-copy-email>Copy Email</button>
+        <a href="https://github.com/chrismontes22" target="_blank" rel="noopener noreferrer" class="btn-secondary">GitHub ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <button type="button" id="replay-intro-btn" class="replay-intro-btn" aria-label="Replay Intro">
+    <span class="replay-dot" aria-hidden="true"></span>
+    <svg class="replay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+    <span>Replay Intro</span>
+    <span id="replay-tooltip" class="replay-tooltip">24h intro gated · Click to replay</span>
+  </button>
+
+  <div id="lightbox-backdrop" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" aria-hidden="true">
+    <div class="lightbox-card">
+      <div class="lightbox-head">
+        <h3 id="lightbox-title" class="lightbox-title"></h3>
+        <div class="lightbox-head-actions">
+          <button type="button" id="lightbox-replay-btn" class="mini-btn" style="display:none;">↻ Replay Clip</button>
+          <a id="lightbox-live-link" class="mini-btn live" href="#" target="_blank" rel="noopener noreferrer">Open Site ↗</a>
+          <button type="button" id="lightbox-close-btn" class="mini-btn">Close ×</button>
+        </div>
+      </div>
+      <div id="lightbox-media-wrap" class="lightbox-media-wrap"></div>
+    </div>
+  </div>
+
+  <div id="cmd-backdrop" class="cmd-backdrop" role="dialog" aria-modal="true" aria-label="Command Palette" aria-hidden="true">
+    <div class="cmd-modal">
+      <div class="cmd-input-wrap">
+        <svg class="cmd-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7.5" />
+          <path d="m20 20-3.8-3.8" />
+        </svg>
+        <input type="text" id="cmd-input" class="cmd-input" placeholder="Search portfolio, AI thoughts, skills, or topics..." autocomplete="off" />
+      </div>
+      <div id="cmd-results" class="cmd-results"></div>
+      <div class="cmd-footer">
+        <span>↑↓ Navigate</span>
+        <span>↵ Open</span>
+        <span>Esc Close</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

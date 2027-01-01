@@ -400,8 +400,249 @@
     `;
   }
 
+  function highlightSql(sql) {
+    const tokenRe = /("(?:[^"\\]|\\.)*")|\b(WITH|AS|SELECT|FROM|WHERE|LAG|OVER|ORDER|BY|AND|OR)\b|(-?\d+(?:\.\d+)?)/g;
+    let out = '';
+    let last = 0;
+    let m;
+    while ((m = tokenRe.exec(sql)) !== null) {
+      if (m.index > last) {
+        out += escapeHtml(sql.slice(last, m.index));
+      }
+      if (m[1]) {
+        out += `<span class="sql-ident">${escapeHtml(m[1])}</span>`;
+      } else if (m[2]) {
+        out += `<span class="sql-kw">${escapeHtml(m[2])}</span>`;
+      } else if (m[3]) {
+        out += `<span class="sql-num">${escapeHtml(m[3])}</span>`;
+      }
+      last = tokenRe.lastIndex;
+    }
+    if (last < sql.length) {
+      out += escapeHtml(sql.slice(last));
+    }
+    return out;
+  }
+
+  function renderSqlThresholdSummary(showcase, threshold = -50) {
+    const stories = (showcase && showcase.thresholdStories) || {};
+    const story = stories[String(threshold)] || stories['-50'];
+    if (!story) return '';
+    const isWipeout = Number(threshold) <= -50;
+    return `
+      <div class="sql-threshold-summary-inner${isWipeout ? ' is-wipeout' : ''}">
+        <strong>${escapeHtml(story.title)}</strong>
+        <p>${escapeHtml(story.detail)}</p>
+      </div>
+    `;
+  }
+
+  function renderSqlSplitBody(showcase, mode = 'adjusted') {
+    const split = (showcase && showcase.splitDemo) || {};
+    const data = mode === 'raw' ? split.raw : split.adjusted;
+    if (!data) return '';
+
+    return `
+      <div class="sql-split-result-bar${data.isAlert ? ' is-alert' : ' is-safe'}">
+        <div class="sql-split-equation">
+          <span class="sql-split-eq-label">Comparison</span>
+          <strong>${escapeHtml(data.formula)}</strong>
+        </div>
+        <div class="sql-split-equation">
+          <span class="sql-split-eq-label">SQL Reports</span>
+          <strong class="sql-split-pct">${escapeHtml(data.pct)}</strong>
+        </div>
+        <div class="sql-split-verdict-copy">
+          <span class="sql-status-pill ${data.isAlert ? 'sql-status-pill--alert' : 'sql-status-pill--safe'}">
+            ${escapeHtml(data.status)}
+          </span>
+          <p>${escapeHtml(data.note)}</p>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSqlStockRows(showcase, threshold = -50) {
+    const stocks = (showcase && showcase.stocks) || [];
+    const maxMag = 60;
+    const wipeoutLineLeft = `${((50 / maxMag) * 100).toFixed(2)}%`;
+
+    return stocks
+      .map((st) => {
+        const mag = Math.min(maxMag, Math.abs(st.worstPct));
+        const fillWidth = `${((mag / maxMag) * 100).toFixed(2)}%`;
+        const breached = st.worstPct <= threshold;
+        const isWipeout = st.worstPct <= -50;
+        const badgeText = isWipeout
+          ? 'WIPEOUT (-50%+)'
+          : breached
+            ? `CROSSED ${threshold}%`
+            : 'SAFE';
+
+        return `
+          <div class="sql-stock-row${breached ? ' is-breached' : ''}">
+            <div class="sql-stock-top">
+              <div class="sql-stock-id">
+                <strong>${escapeHtml(st.name || st.ticker)} (${escapeHtml(st.ticker)})</strong>
+                <span>${escapeHtml(st.range)} · ${Number(st.days).toLocaleString('en-US')} trading days</span>
+              </div>
+              <div class="sql-stock-stat">
+                <span class="sql-worst-num">${escapeHtml(st.worstPct.toFixed(2))}%</span>
+                <span class="sql-worst-date">${escapeHtml(st.worstDate)}</span>
+                <span class="sql-etf-impact-pill${isWipeout ? ' is-alert' : ''}">${escapeHtml(st.etf1kAfter || '')}</span>
+                <span class="sql-status-pill ${isWipeout ? 'sql-status-pill--alert' : breached ? 'sql-status-pill--warn' : 'sql-status-pill--safe'}">
+                  ${escapeHtml(badgeText)}
+                </span>
+              </div>
+            </div>
+            <div class="sql-bar-track" aria-hidden="true">
+              <div class="sql-bar-wipeout-line" style="left: ${wipeoutLineLeft};" title="-50% 2x ETF Wipeout Line"></div>
+              <div class="sql-bar-fill${isWipeout ? ' is-alert' : breached ? ' is-warn' : ''}" style="width: ${fillWidth};"></div>
+            </div>
+            <div class="sql-stock-foot">
+              <span>${escapeHtml(st.context)}</span>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function renderSqlShowcaseStage(project) {
+    const sc = project.sqlShowcase;
+    if (!sc) return '';
+    const premise = sc.premise || {};
+    const splitSetup = (sc.splitDemo && sc.splitDemo.setup) || '';
+    const thresholdOptions = [
+      { value: -50, label: '-50% · Total Wipeout' },
+      { value: -30, label: '-30% · Severe Crash' },
+      { value: -25, label: '-25% · Major Shock' },
+      { value: -10, label: '-10% · Rough Day' },
+    ];
+
+    return `
+      <div class="sql-showcase-stage" data-sql-project="${escapeHtml(project.id)}">
+        <div class="sql-premise-banner">
+          <span class="eyebrow-label">The Question Behind This SQL Study</span>
+          <h3 class="sql-premise-title">${escapeHtml(premise.headline || '')}</h3>
+          <p class="sql-premise-body">${escapeHtml(premise.body || '')}</p>
+          <div class="sql-premise-verdict">${escapeHtml(premise.verdict || '')}</div>
+        </div>
+
+        <div class="sql-panel" aria-label="Verified 4-stock intraday drawdown explorer">
+          <div class="sql-panel-head">
+            <div>
+              <span class="eyebrow-label">Step 01 · Interactive Risk Explorer (${Number(sc.totalDays).toLocaleString('en-US')} Days Tested in SQL)</span>
+              <h3 class="sql-panel-title">See How Close Each Stock Came</h3>
+            </div>
+            <div class="sql-threshold-bar" role="group" aria-label="Screen drawdown threshold">
+              ${thresholdOptions
+                .map(
+                  (opt) => `
+                    <button
+                      type="button"
+                      class="filter-pill${opt.value === -50 ? ' is-active' : ''}"
+                      data-sql-threshold="${opt.value}"
+                      aria-pressed="${opt.value === -50 ? 'true' : 'false'}"
+                    >
+                      ${escapeHtml(opt.label)}
+                    </button>
+                  `
+                )
+                .join('')}
+            </div>
+          </div>
+          <p class="sql-panel-sub">
+            Click a single-day drop threshold below to test all 4 tech giants and see what each stock’s worst day would do to a $1,000 2x ETF:
+          </p>
+          <div class="sql-threshold-summary" data-sql-threshold-summary aria-live="polite">
+            ${renderSqlThresholdSummary(sc, -50)}
+          </div>
+          <div class="sql-wipeout-legend">
+            <span class="sql-legend-marker" aria-hidden="true"></span>
+            <span>Dashed red line marks -50% in one day — the exact point where a 2x daily-reset ETF hits $0 permanently.</span>
+          </div>
+          <div class="sql-stock-list" data-sql-stock-list>
+            ${renderSqlStockRows(sc, -50)}
+          </div>
+        </div>
+
+        <div class="sql-panel" aria-label="Stock-split false alarm walkthrough">
+          <div class="sql-panel-head">
+            <div>
+              <span class="eyebrow-label">Step 02 · Why Data Cleaning Mattered in SQL</span>
+              <h3 class="sql-panel-title">Why the SQL Query Had to Adjust for Stock Splits</h3>
+            </div>
+            <div class="sql-split-toggle" role="group" aria-label="Price adjustment mode">
+              <button
+                type="button"
+                class="filter-pill is-active"
+                data-sql-split-mode="adjusted"
+                aria-pressed="true"
+              >
+                With Split Adjustment (Accurate SQL)
+              </button>
+              <button
+                type="button"
+                class="filter-pill"
+                data-sql-split-mode="raw"
+                aria-pressed="false"
+              >
+                Without Split Adjustment (Naive Bug)
+              </button>
+            </div>
+          </div>
+          <div class="sql-split-story">
+            <span class="eyebrow-label">Example Walkthrough</span>
+            <p>${escapeHtml(splitSetup)}</p>
+          </div>
+          <div class="sql-split-body" data-sql-split-body>
+            ${renderSqlSplitBody(sc, 'adjusted')}
+          </div>
+        </div>
+
+        <div class="sql-code-panel">
+          <div class="sql-panel-head">
+            <div>
+              <span class="eyebrow-label">Step 03 · Behind the Scenes</span>
+              <h3 class="sql-panel-title">How the PostgreSQL Query Works</h3>
+            </div>
+            ${
+              project.repoUrl
+                ? `<a href="${escapeHtml(project.repoUrl)}/blob/main/ETF.sql" target="_blank" rel="noopener noreferrer" class="mini-btn live">
+                    Open ETF.sql on GitHub ↗
+                  </a>`
+                : ''
+            }
+          </div>
+          <div class="sql-annotations">
+            ${(sc.sqlAnnotations || [])
+              .map(
+                (ann) => `
+                  <div class="sql-annotation-card">
+                    <span class="thought-subcard-kicker">${escapeHtml(ann.step)}</span>
+                    <strong>${escapeHtml(ann.title)}</strong>
+                    <p>${escapeHtml(ann.detail)}</p>
+                  </div>
+                `
+              )
+              .join('')}
+          </div>
+          <details class="sql-code-details">
+            <summary>Inspect Full PostgreSQL Query (ETF.sql)</summary>
+            <pre class="sql-code-block"><code>${highlightSql(sc.sqlQuery || '')}</code></pre>
+          </details>
+        </div>
+      </div>
+    `;
+  }
+
   function renderPreviewStage(project) {
     const media = project.media;
+
+    if (media.type === 'sql-showcase') {
+      return renderSqlShowcaseStage(project);
+    }
 
     if (media.type === 'multi-video') {
       return renderMultiVideoStage(project);
@@ -580,5 +821,10 @@
     renderBiomeStrip,
     renderDataBenchmark,
     renderInlinePipeline,
+    renderSqlShowcaseStage,
+    renderSqlThresholdSummary,
+    renderSqlSplitBody,
+    renderSqlStockRows,
+    highlightSql,
   };
 })();
