@@ -10,7 +10,7 @@
       slogan: 'Intelligence, engineered to ship.',
       email: 'chrismontes22@outlook.com',
       github: 'https://github.com/chrismontes22',
-      linkedin: '',
+      linkedin: 'https://www.linkedin.com/in/christopher-montevilla/',
     },
 
     pages: [
@@ -1211,9 +1211,9 @@ WHERE "Percent Change" <= -50;`,
         title: 'Money Sandbox',
         shortTitle: 'Money Sandbox',
         badge: 'React 19 · TypeScript · Recharts · Tailwind',
-        // Placeholder Cloudflare Pages URL — deploy chrismontes22/finapp here or swap in your final URL
-        liveUrl: 'https://money-sandbox.pages.dev/',
-        liveHost: 'money-sandbox.pages.dev',
+        // Bundled directly inside portfolio/money-sandbox/ — no separate hosting or domain required
+        liveUrl: './money-sandbox/',
+        liveHost: 'Embedded Live App',
         repoUrl: 'https://github.com/chrismontes22/finapp',
         plainShortDesc:
           'Interactive 9-chapter personal-finance course with hands-on sliders, synced charts & tables, ~130 glossary definitions, and realistic tax, debt, and investing scenarios.',

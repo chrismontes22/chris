@@ -460,7 +460,13 @@
           <div class="repo-card-head">
             <div>
               <div class="repo-card-badge">${escapeHtml(moneySandbox.badge)}</div>
-              <h4 class="repo-card-title">${escapeHtml(moneySandbox.title)}</h4>
+              <h4 class="repo-card-title">
+                ${
+                  moneySandbox.liveUrl
+                    ? `<a href="${escapeHtml(moneySandbox.liveUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(moneySandbox.title)}</a>`
+                    : escapeHtml(moneySandbox.title)
+                }
+              </h4>
             </div>
             <span class="repo-card-code">${escapeHtml(moneySandbox.code)}</span>
           </div>
@@ -496,7 +502,7 @@
             ${
               moneySandbox.liveUrl
                 ? `<a href="${escapeHtml(moneySandbox.liveUrl)}" target="_blank" rel="noopener noreferrer" class="btn-primary">
-                    Open Live Site ↗
+                    Launch Live App ↗
                   </a>`
                 : ''
             }
@@ -2239,6 +2245,16 @@
       }
     );
 
+    if (DATA.profile && DATA.profile.linkedin) {
+      items.push({
+        kind: 'Link ↗',
+        title: 'Open LinkedIn Profile',
+        sub: DATA.profile.linkedin,
+        search: 'linkedin profile social resume experience contact',
+        run: () => window.open(DATA.profile.linkedin, '_blank', 'noopener,noreferrer'),
+      });
+    }
+
       cmdItemsIndexCache = items;
     }
 
@@ -2739,115 +2755,6 @@
       },
       { passive: true }
     );
-  }
-
-  function initAmbientBodyMotion() {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (document.querySelector('.ambient-motion-canvas')) return;
-
-    const canvas = document.createElement('canvas');
-    canvas.className = 'ambient-motion-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(canvas);
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let lastScrollY = window.scrollY || 0;
-    let scrollVel = 0;
-    let rafId = null;
-
-    const count = width < 768 ? 16 : 28;
-    const motes = Array.from({ length: count }, (_, idx) => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.32,
-      vy: -0.18 - (idx % 4) * 0.08,
-      depth: 0.25 + (idx % 5) * 0.16,
-      r: 1.5 + (idx % 3) * 1.15,
-      ring: idx % 5 === 0,
-      tone: idx % 3,
-      phase: idx * 0.9,
-    }));
-
-    function resize() {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    window.addEventListener(
-      'scroll',
-      () => {
-        const curY = window.scrollY || 0;
-        scrollVel += (curY - lastScrollY) * 0.22;
-        scrollVel = Math.max(-28, Math.min(28, scrollVel));
-        lastScrollY = curY;
-      },
-      { passive: true }
-    );
-
-    let tick = 0;
-    function loop() {
-      rafId = null;
-      if (document.hidden) return;
-      tick += 0.015;
-      scrollVel *= 0.88;
-
-      ctx.clearRect(0, 0, width, height);
-      const dark = document.documentElement.dataset.theme === 'dark';
-      const tones = dark
-        ? ['96, 165, 250', '94, 234, 212', '251, 191, 36']
-        : ['37, 99, 235', '15, 118, 110', '217, 119, 6'];
-      const baseAlpha = dark ? 0.26 : 0.2;
-
-      for (let i = 0; i < motes.length; i += 1) {
-        const m = motes[i];
-        m.x += m.vx + Math.sin(tick + m.phase) * 0.14;
-        m.y += m.vy - scrollVel * m.depth * 0.35;
-
-        if (m.x < -12) m.x = width + 12;
-        if (m.x > width + 12) m.x = -12;
-        if (m.y < -12) m.y = height + 12;
-        if (m.y > height + 12) m.y = -12;
-
-        const rgb = tones[m.tone];
-        const alpha = baseAlpha * (0.65 + 0.35 * Math.sin(tick * 1.8 + m.phase));
-        if (m.ring) {
-          ctx.beginPath();
-          ctx.arc(m.x, m.y, m.r * 2.1, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(${rgb}, ${(alpha * 0.85).toFixed(3)})`;
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        } else {
-          ctx.beginPath();
-          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
-          ctx.fill();
-        }
-      }
-
-      rafId = window.requestAnimationFrame(loop);
-    }
-
-    function ensureLoop() {
-      if (!document.hidden && rafId === null) {
-        rafId = window.requestAnimationFrame(loop);
-      }
-    }
-
-    resize();
-    ensureLoop();
-    window.addEventListener('resize', resize, { passive: true });
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) ensureLoop();
-    });
   }
 
   function initSlidingPills() {
@@ -3596,7 +3503,7 @@
                       .map(
                         (r) => `
                           <a
-                            href="${escapeHtml(r.repoUrl)}"
+                            href="${escapeHtml(r.liveUrl || r.repoUrl)}"
                             target="_blank"
                             rel="noopener noreferrer"
                             class="nav-submenu-item"
@@ -3605,7 +3512,7 @@
                               <span class="nav-submenu-item-title">${escapeHtml(r.title)}</span>
                               <span class="nav-submenu-item-sub">${escapeHtml(r.badge)}</span>
                             </span>
-                            <span class="nav-submenu-item-end">GitHub ↗</span>
+                            <span class="nav-submenu-item-end">${r.liveUrl ? 'Live App ↗' : 'GitHub ↗'}</span>
                           </a>
                         `
                       )
@@ -3803,7 +3710,6 @@
   wireOptionalLinkedIn();
   injectHeroMarquee();
   initHeroMotionCanvas();
-  initAmbientBodyMotion();
   initSlidingPills();
   initScrollMotion();
   initInteractiveMotion();
